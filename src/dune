@@ -1,0 +1,22 @@
+(library
+ (name minml)
+ (libraries menhirLib)
+ (modules
+  error
+  eval
+  exhaustive
+  infer
+  lexer
+  parse
+  parser
+  pretty
+  syntax
+  types
+  unify))
+
+(ocamllex
+ (modules lexer))
+
+(menhir
+ (modules parser)
+ (flags --table))

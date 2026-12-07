@@ -1,0 +1,135 @@
+---
+description: MiniML project rules and spec
+alwaysApply: true
+---
+
+# PROJECT
+MiniML is a small statically typed functional language (ML family, like OCaml)
+implemented in OCaml 5.x with dune 3.x. Pipeline:
+source -> Lexer -> Parser -> AST -> Type checker -> Pattern checker -> Evaluator -> Output
+Features: Hindley-Milner inference with let-polymorphism, user-defined algebraic
+data types, pattern matching with exhaustiveness/redundancy checks, REPL, CLI,
+good error messages. It is NOT a production language: no native code, no OCaml
+interop, no module system.
+
+# WORKING RULES
+1. Do ONE phase at a time. Never build features from a later phase.
+2. Before coding, explain your plan in plain English (5-10 lines).
+3. Keep code simple. Small functions, clear names, short comments.
+4. Every module in src/ has an .mli file with (** doc comments *).
+5. Every AST node carries a source location. Never drop locations.
+6. Errors are structured values (kind, location, payload), never raw strings.
+7. No partial functions (List.hd, Option.get, List.nth) outside tests.
+8. No uncaught OCaml exception may ever reach the user.
+9. Write tests in the same phase as the code (ppx_expect snapshots).
+10. Format with ocamlformat. Do not disable warnings.
+11. If something is unclear or contradictory, ASK me. Do not guess.
+12. When a phase ends, tell me: what to run, expected output, what is done.
+
+# STACK
+OCaml 5.x, dune, menhir, ocamllex, ppx_expect, ppx_deriving, qcheck.
+Source files use extension .mml, UTF-8, \n or \r\n line endings.
+
+# REPO LAYOUT
+minml/
+  dune-project
+  bin/main.ml        CLI and REPL entry
+  src/ (library "minml")
+    syntax.ml  lexer.mll  parser.mly  parse.ml  types.ml  unify.ml
+    infer.ml  exhaustive.ml  eval.ml  error.ml  pretty.ml  prelude.mml
+  test/
+The library must expose Parse.program, Infer.program, Eval.program so each
+stage can be used and tested separately.
+
+# LANGUAGE KEYWORDS
+let rec in fun if then else match with type of true false and
+(also operators: mod, &&, ||, not is a normal function from the prelude)
+
+# GRAMMAR (informal EBNF)
+program  ::= decl*
+decl     ::= "let" ["rec"] binding ("and" binding)*
+           | "type" tyvars? ident "=" constr ("|" constr)*
+           | expr
+constr   ::= Ident ["of" type ("*" type)*]
+binding  ::= ident param* "=" expr
+expr     ::= "let" ["rec"] binding ("and" binding)* "in" expr
+           | "fun" param+ "->" expr
+           | "if" expr "then" expr "else" expr
+           | "match" expr "with" ["|"] arm ("|" arm)*
+           | tuple
+arm      ::= pattern "->" expr
+tuple    ::= or_expr ("," or_expr)*
+or_expr  ::= and_expr ("||" and_expr)*
+and_expr ::= cmp_expr ("&&" cmp_expr)*
+cmp_expr ::= add_expr (("="|"<>"|"<"|"<="|">"|">=") add_expr)?
+add_expr ::= mul_expr (("+"|"-") mul_expr)*
+mul_expr ::= app_expr (("*"|"/"|"mod") app_expr)*
+app_expr ::= atom atom*
+atom     ::= int | bool | ident | Ident | "(" expr ")" | "(" ")"
+pattern  ::= "_" | ident | int | bool | Ident [pattern]
+           | "(" pattern ("," pattern)* ")"
+type     ::= tuple_type ["->" type]
+tuple_type ::= type_atom ("*" type_atom)*
+type_atom::= "int" | "bool" | "unit" | tyvar | type_atom ident | "(" type ")"
+
+Precedence, highest to lowest: application; * / mod; + -; comparisons; &&; ||;
+comma; if/fun/let/match. Application and arithmetic are left associative.
+"->" in types is right associative. Support unary minus (-1, -x).
+A nested match arm binds to the NEAREST enclosing match; parentheses override.
+Comments (* ... *) can be nested. Identifiers: lowercase-start = values,
+Uppercase-start = constructors, 'a = type variables.
+
+# TYPE SYSTEM
+Built-in types: int, bool, unit, a -> b, a * b. User types are parametric and
+recursive: type 'a tree = Leaf | Node of 'a tree * 'a * 'a tree.
+- Hindley-Milner, principal types, no annotations needed.
+- Unification binds type variables destructively (mutable cells) with the occurs check.
+- Level-based generalization at let. Each use of a polymorphic variable
+  instantiates its scheme with fresh type variables.
+- let rec: give the name a fresh monomorphic type, check the body, then generalize.
+- Constructor application is checked against its declared signature with fresh instantiation.
+- Match: all arms share the scrutinee type and the result type.
+- Reject: unbound variable, unbound constructor, unbound type name,
+  wrong type-constructor arity, duplicate constructor names,
+  a variable bound twice in one pattern.
+- Print type variables canonically: 'a, 'b, 'c, ...
+
+# PATTERN CHECKING
+Maranget usefulness algorithm. Non-exhaustive match = warning (error with
+--strict) and must show at least one concrete missing-pattern witness.
+Redundant arm = warning. A non-exhaustive match that fails at runtime raises
+Match_failure with a source location.
+
+# EVALUATION
+Call-by-value, left-to-right. Closures capture environment. Recursive closures
+for let rec. Tail calls MUST run in constant stack (a 10,000,000-iteration
+tail-recursive loop must work). Division by zero = located runtime error.
+Impossible states (applying a non-function, wrong constructor arity) =
+Internal_error saying it is a type-checker bug. Integers are OCaml native
+63-bit ints (document this).
+
+# DIAGNOSTICS
+Rendered errors show file name, line and column range, the source line, and a
+caret underline. Type mismatch states expected AND actual type. Unbound names
+suggest the nearest known name when edit distance is small ("Did you mean map?").
+Errors/warnings go to stderr, results to stdout. Exit code is non-zero if any
+error occurred. Example:
+  Error: Type mismatch at test.mml, line 4, characters 6-7
+    4 |   map 5 Nil
+              ^
+    This expression has type int
+    but an expression of type 'a -> 'b was expected
+
+# ACCEPTANCE EXAMPLES (must always pass)
+  fun x -> x                                  : 'a -> 'a
+  let id = fun x -> x in (id 1, id true)      : int * bool
+  fun x -> x x                                : error, occurs check (infinite type)
+  if 1 then 2 else 3                          : error, expected bool, found int
+  let rec map f xs = match xs with Nil -> Nil | Cons (x, r) -> Cons (f x, map f r)
+                                              : ('a -> 'b) -> 'a list -> 'b list
+
+# NON-FUNCTIONAL
+Never crash on any input (fuzzed). Nesting depth up to 10,000 must not
+overflow the stack in parser/type checker (or give a clean error).
+Type-check 1,000 lines in under 100 ms. fib 30 in the interpreter under 5 s.
+Test coverage at least 85% (bisect_ppx). CI runs build and tests on every commit.

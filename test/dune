@@ -1,0 +1,6 @@
+(library
+ (name minml_tests)
+ (libraries minml)
+ (inline_tests)
+ (preprocess
+  (pps ppx_expect)))
