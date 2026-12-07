@@ -1,0 +1,7 @@
+let xs = Cons (1, Cons (2, Cons (3, Nil)));;
+length xs;;
+rev xs;;
+map (fun n -> n * n) xs;;
+filter (fun n -> n > 1) xs;;
+fold_left (fun a n -> a + n) 0 xs;;
+append xs (Cons (4, Nil))

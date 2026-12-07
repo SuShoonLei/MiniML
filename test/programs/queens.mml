@@ -1,0 +1,29 @@
+let rec safe col placed =
+  let rec check placed diag =
+    match placed with
+    | Nil -> true
+    | Cons (p, rest) ->
+        if p = col || p = col + diag || p = col - diag then false
+        else check rest (diag + 1)
+  in
+  check placed 1
+;;
+
+let queens n =
+  let rec place row cols =
+    if row = n then 1
+    else
+      let rec try_col col =
+        if col = n then 0
+        else
+          let here =
+            if safe col cols then place (row + 1) (Cons (col, cols)) else 0
+          in
+          here + try_col (col + 1)
+      in
+      try_col 0
+  in
+  place 0 Nil
+;;
+
+queens 4

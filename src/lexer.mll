@@ -181,15 +181,25 @@ and comment source depth start_p = parse
   | _ { comment source depth start_p lexbuf }
 
 {
+  let origin filename =
+    {
+      Syntax.file = filename;
+      start_line = 1;
+      start_col = 1;
+      end_line = 1;
+      end_col = 1;
+    }
+
   let lex ~filename source =
-    let lexbuf = from_string source in
-    let pos = lexbuf.lex_curr_p in
-    lexbuf.lex_curr_p <- { pos with pos_fname = filename };
-    let rec loop acc =
-      match token source lexbuf with
-      | Stop err -> Result.Error err
-      | Next ({ desc = Eof; _ } as tok) -> Result.Ok (List.rev (tok :: acc))
-      | Next tok -> loop (tok :: acc)
-    in
-    loop []
+    protect (origin filename) (fun () ->
+        let lexbuf = from_string source in
+        let pos = lexbuf.lex_curr_p in
+        lexbuf.lex_curr_p <- { pos with pos_fname = filename };
+        let rec loop acc =
+          match token source lexbuf with
+          | Stop err -> Result.Error err
+          | Next ({ desc = Eof; _ } as tok) -> Result.Ok (List.rev (tok :: acc))
+          | Next tok -> loop (tok :: acc)
+        in
+        loop [])
 }

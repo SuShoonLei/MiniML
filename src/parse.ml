@@ -141,11 +141,13 @@ let run entry ~filename tokens =
       | None -> Result.Error (Error.make Error.Unexpected_end (point filename)))
 
 let program ~filename source =
-  match Lexer.lex ~filename source with
-  | Result.Error err -> Result.Error err
-  | Result.Ok tokens -> run Parser.program ~filename tokens
+  Error.protect (point filename) (fun () ->
+      match Lexer.lex ~filename source with
+      | Result.Error err -> Result.Error err
+      | Result.Ok tokens -> run Parser.program ~filename tokens)
 
 let expr ~filename source =
-  match Lexer.lex ~filename source with
-  | Result.Error err -> Result.Error err
-  | Result.Ok tokens -> run Parser.sole_expr ~filename tokens
+  Error.protect (point filename) (fun () ->
+      match Lexer.lex ~filename source with
+      | Result.Error err -> Result.Error err
+      | Result.Ok tokens -> run Parser.sole_expr ~filename tokens)

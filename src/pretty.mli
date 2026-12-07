@@ -7,6 +7,9 @@ val value : Eval.value -> string
 (** Print a runtime [value]. Functions are [<fun>]. Locations are not printed.
 *)
 
+val type_decl : Syntax.type_decl -> string
+(** Print a [type] declaration, with no trailing newline. *)
+
 val program : Syntax.program -> string
 (** Print [program], one declaration per line, with no trailing newline.
     Expressions inside a declaration use [expr]. *)

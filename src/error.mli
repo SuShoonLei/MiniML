@@ -34,6 +34,8 @@ type payload =
   | Bad_constructor_arity
   | Bad_primitive
   | Recursive_value
+  | Nesting_too_deep
+  | Unexpected_failure of string
 
 type t = private { kind : kind; loc : Syntax.location; payload : payload }
 (** One error. [kind] is determined by [payload]. Outside this module the record
@@ -54,3 +56,8 @@ val render : source:string -> t -> string
 
 val render_warning : source:string -> warning -> string
 (** Render [warning] in the same layout, with a [Warning:] header. *)
+
+val protect : Syntax.location -> (unit -> ('a, t) result) -> ('a, t) result
+(** Run [f]. [Stack_overflow] is reported as [Nesting_too_deep]. Any other
+    exception is reported as [Unexpected_failure], except [Out_of_memory], which
+    is reraised. *)

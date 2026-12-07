@@ -1,6 +1,8 @@
 (library
  (name minml_tests)
- (libraries minml)
- (inline_tests)
+ (libraries minml qcheck)
+ (inline_tests
+  (deps
+   (glob_files programs/*.mml)))
  (preprocess
   (pps ppx_expect)))

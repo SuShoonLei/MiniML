@@ -5,6 +5,7 @@
 open Syntax
 
 type env = (string * value option ref) list
+and prim = Print_int | Print_bool
 
 and value =
   | VInt of int
@@ -13,10 +14,33 @@ and value =
   | VTuple of value list
   | VConstr of string * value option
   | VFun of env * string list * expr
+  | VPrim of prim
 
 type world = { env : env; constrs : (string * int) list }
 
+let output = ref print_string
+let write text = !output text
+
+let with_output write_text run =
+  let saved = !output in
+  output := write_text;
+  let result = run () in
+  output := saved;
+  result
+
 let empty = { env = []; constrs = [] }
+let slot value = (ref (Some value) : value option ref)
+
+let initial =
+  {
+    env =
+      [
+        ("print_bool", slot (VPrim Print_bool));
+        ("print_int", slot (VPrim Print_int));
+      ];
+    constrs = [];
+  }
+
 let fail payload loc = Error (Error.make payload loc)
 let push env name v = (name, ref (Some v)) :: env
 
@@ -100,7 +124,8 @@ let rec equal loc left right =
       if n1 = n2 then equal loc x y else Ok false
   | VConstr (n1, _), VConstr (n2, _) ->
       if n1 = n2 then fail Error.Bad_constructor_arity loc else Ok false
-  | VFun _, _ | _, VFun _ -> fail Error.Bad_primitive loc
+  | VFun _, _ | _, VFun _ | VPrim _, _ | _, VPrim _ ->
+      fail Error.Bad_primitive loc
   | VInt _, _ | VBool _, _ | VUnit, _ | VTuple _, _ | VConstr _, _ ->
       fail Error.Bad_primitive loc
 
@@ -296,8 +321,22 @@ and choose world v arms loc =
           | Problem err -> Error err
           | Yes env -> (eval [@tailcall]) { world with env } arm.body))
 
+and apply_prim prim arg loc =
+  match (prim, arg) with
+  | Print_int, VInt n ->
+      write (string_of_int n);
+      Ok VUnit
+  | Print_bool, VBool true ->
+      write "true";
+      Ok VUnit
+  | Print_bool, VBool false ->
+      write "false";
+      Ok VUnit
+  | Print_int, _ | Print_bool, _ -> fail Error.Bad_primitive loc
+
 and apply constrs func arg loc =
   match func with
+  | VPrim prim -> apply_prim prim arg loc
   | VFun (env, params, body) -> (
       match params with
       | [] -> fail Error.Applied_non_function loc
@@ -350,7 +389,7 @@ and bind_recs world (bindings : binding list) =
 
 let rec eval_decls world acc decls =
   match decls with
-  | [] -> Ok (List.rev acc)
+  | [] -> Ok (world, List.rev acc)
   | decl :: rest -> (
       match decl.value with
       | DExpr expr -> (
@@ -370,5 +409,16 @@ let rec eval_decls world acc decls =
           | Error _ as err -> err
           | Ok constrs -> eval_decls { world with constrs } acc rest))
 
-let expr e = eval empty e
-let program decls = eval_decls empty [] decls
+let origin =
+  { file = ""; start_line = 1; start_col = 1; end_line = 1; end_col = 1 }
+
+let expr (e : Syntax.expr) = Error.protect e.loc (fun () -> eval empty e)
+
+let exec world (decls : Syntax.program) =
+  let loc = match decls with decl :: _ -> decl.loc | [] -> origin in
+  Error.protect loc (fun () -> eval_decls world [] decls)
+
+let program decls =
+  match exec empty decls with
+  | Error _ as err -> err
+  | Ok (_, values) -> Ok values

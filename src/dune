@@ -1,6 +1,19 @@
+(rule
+ (targets prelude.ml)
+ (deps prelude.mml)
+ (action
+  (with-stdout-to
+   prelude.ml
+   (progn
+    (echo "let source = {|")
+    (cat prelude.mml)
+    (echo "|}\n")))))
+
 (library
  (name minml)
  (libraries menhirLib)
+ (instrumentation
+  (backend bisect_ppx))
  (modules
   error
   eval
@@ -9,7 +22,9 @@
   lexer
   parse
   parser
+  prelude
   pretty
+  session
   syntax
   types
   unify))

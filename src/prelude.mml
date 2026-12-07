@@ -1,1 +1,53 @@
-(* Prelude. Implemented in a later phase. *)
+(* The MiniML prelude. List and option, plus the functions every program can call. *)
+
+type 'a list = Nil | Cons of 'a * 'a list
+
+type 'a option = None | Some of 'a
+
+let rec map f xs =
+  match xs with
+  | Nil -> Nil
+  | Cons (x, rest) -> Cons (f x, map f rest)
+
+let rec filter f xs =
+  match xs with
+  | Nil -> Nil
+  | Cons (x, rest) -> if f x then Cons (x, filter f rest) else filter f rest
+
+let rec fold_left f acc xs =
+  match xs with
+  | Nil -> acc
+  | Cons (x, rest) -> fold_left f (f acc x) rest
+
+let rec fold_right f xs acc =
+  match xs with
+  | Nil -> acc
+  | Cons (x, rest) -> f x (fold_right f rest acc)
+
+let rec length xs =
+  match xs with
+  | Nil -> 0
+  | Cons (_, rest) -> 1 + length rest
+
+let rec append xs ys =
+  match xs with
+  | Nil -> ys
+  | Cons (x, rest) -> Cons (x, append rest ys)
+
+let rev xs =
+  let rec loop xs acc =
+    match xs with
+    | Nil -> acc
+    | Cons (x, rest) -> loop rest (Cons (x, acc))
+  in
+  loop xs Nil
+
+let fst pair =
+  match pair with
+  | (x, _) -> x
+
+let snd pair =
+  match pair with
+  | (_, y) -> y
+
+let not b = if b then false else true

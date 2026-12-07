@@ -1,0 +1,13 @@
+let rec insert n xs =
+  match xs with
+  | Nil -> Cons (n, Nil)
+  | Cons (h, t) -> if n <= h then Cons (n, xs) else Cons (h, insert n t)
+;;
+
+let rec sort xs =
+  match xs with
+  | Nil -> Nil
+  | Cons (h, t) -> insert h (sort t)
+;;
+
+sort (Cons (3, Cons (1, Cons (4, Cons (2, Nil)))))

@@ -136,11 +136,11 @@ let rec value v =
   | Eval.VTuple vs -> "(" ^ String.concat ", " (List.map value vs) ^ ")"
   | Eval.VConstr (name, None) -> name
   | Eval.VConstr (name, Some arg) -> name ^ " " ^ constr_arg arg
-  | Eval.VFun _ -> "<fun>"
+  | Eval.VFun _ | Eval.VPrim _ -> "<fun>"
 
 and constr_arg arg =
   match arg with
   | Eval.VTuple _ -> value arg
   | Eval.VConstr (_, Some _) -> "(" ^ value arg ^ ")"
-  | Eval.VFun _ -> "(<fun>)"
+  | Eval.VFun _ | Eval.VPrim _ -> "(<fun>)"
   | _ -> value arg

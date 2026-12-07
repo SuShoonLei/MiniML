@@ -34,6 +34,8 @@ type payload =
   | Bad_constructor_arity
   | Bad_primitive
   | Recursive_value
+  | Nesting_too_deep
+  | Unexpected_failure of string
 
 type t = { kind : kind; loc : Syntax.location; payload : payload }
 (** One error. [kind] is determined by [payload]. Outside this module the record
@@ -50,9 +52,9 @@ let kind_of_payload = function
   | Duplicate_constructor _ | Duplicate_binding _ ->
       Type_error
   | Match_issue _ -> Pattern_error
-  | Division_by_zero | Match_failure -> Runtime_error
+  | Division_by_zero | Match_failure | Nesting_too_deep -> Runtime_error
   | Applied_non_function | Bad_constructor_arity | Bad_primitive
-  | Recursive_value ->
+  | Recursive_value | Unexpected_failure _ ->
       Internal_error
 
 let make payload loc = { kind = kind_of_payload payload; loc; payload }
@@ -172,8 +174,9 @@ let headline = function
   | Match_issue Redundant_arm -> "Redundant pattern"
   | Division_by_zero -> "Division by zero"
   | Match_failure -> "Match failure"
+  | Nesting_too_deep -> "Nesting too deep"
   | Applied_non_function | Bad_constructor_arity | Bad_primitive
-  | Recursive_value ->
+  | Recursive_value | Unexpected_failure _ ->
       "Internal error"
 
 let body = function
@@ -221,6 +224,9 @@ let body = function
         "This is a type-checker bug: a recursive value was used while it was \
          being defined.";
       ]
+  | Nesting_too_deep -> [ "This input is nested too deeply." ]
+  | Unexpected_failure msg ->
+      [ "This is a bug: an unexpected exception escaped: " ^ msg ]
 
 let warning_headline = function
   | Non_exhaustive _ -> "Non-exhaustive match"
@@ -240,3 +246,9 @@ let render_warning ~source warning =
   finish "Warning"
     (warning_headline warning.issue)
     (match_body warning.issue) source warning.loc
+
+let protect loc f =
+  try f () with
+  | Out_of_memory -> raise Out_of_memory
+  | Stack_overflow -> Error (make Nesting_too_deep loc)
+  | exn -> Error (make (Unexpected_failure (Printexc.to_string exn)) loc)
