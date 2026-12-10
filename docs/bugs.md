@@ -1,7 +1,8 @@
 # Bugs I hit
 
 These are defects the implementation had, or still has, and the test or the
-change that exposed them.
+change that exposed them. The first group is from the baseline phases. The
+second group is from the stretch work; entries marked **open** are not fixed.
 
 **Arrow variables came out backwards.** The first printer built `left ^ " -> "
 ^ right`. OCaml evaluates the right operand of `^` first, so the first fresh
@@ -62,6 +63,98 @@ rejected before the division. `test/cover.ml` records the overflow result.
 **bisect_ppx does not build on OCaml 5.4.** Installing 2.8.3 would downgrade
 the compiler to 5.3. Upstream master matches `Pexp_function` as a list of
 cases; on 5.4 that constructor has three arguments, and `Pexp_fun` is gone.
-A local patch of `src/ppx/instrument.ml` was enough to measure 87.18%
-coverage. The patch is not part of this repository, and CI does not install
+A local patch of `src/ppx/instrument.ml` was enough to measure coverage
+(87.61% on the final tree). The patch is not part of this repository, and CI does not install
 bisect_ppx.
+
+# Found during the stretch work
+
+**A valid program was rejected: recovery cut a `let ... in` chain in two.
+(fixed)** Stretch 9 made the command line parse with `Parse.program_recovering`,
+which splits the tokens at every `let` or `type` in column 1. A file such as
+`let x = 1 in` / `let y = 2 in` / `x + y` has a `let` in column 1 on every
+line, so the first chunk ended after `in` and the run reported "Expected an
+expression" for a correct program. The baseline parser accepted it. The
+splitter never ran into this because all test programs separate phrases with
+`;;`. It showed up in the benchmark for N-queens, which is written as a
+`let ... in` chain: all four configurations printed the same syntax error and
+so "agreed", and the earlier table's 0.000 s session time for that row was not
+a fast program but a failed parse. `program_recovering` now parses the whole token stream
+first and uses the splitter only when that fails. `test/recovery.ml` has the
+chain. With a real error in the file the splitter still cuts a column-1 chain
+at the inner `let` and adds a spurious first error (also in that test); that
+part is **open**.
+
+**The VM took 41 seconds to sort 100,000 numbers. (fixed)** The frame-depth
+check for the "Stack overflow" limit computed `List.length` of the frame list
+on every call, so the cost of a call grew with the recursion depth. Sorting
+with `take`, `drop`, and `length` recurses tens of thousands of frames deep. My first
+write-up of the benchmark blamed allocation of locals arrays, which was wrong:
+the number dropped to 2.7 s when the check used a counter. Found only because
+the benchmark's own claim did not add up. `docs/benchmarks.md` has the
+corrected figures; `test/regression.ml` keeps a test of the limit itself; nothing in
+`dune test` checks the speed, so the benchmark is the check.
+
+**A `let rec` group leaked a value on the VM stack. (fixed)** The patch phase
+of a mutually recursive group emitted one `POP` for the whole group instead of
+one after every `SET_FREE`, so every member after the first left a closure on
+the VM's value stack. The differential tests in `test/regression.ml` (the
+"three-way group" cases) compare the VM with the interpreter and exposed it.
+
+**`Vm.run` raised on an empty chunk. (fixed)** `loc_at` read `locs.(0)` even
+when the location table was empty, so a malformed chunk raised
+`Invalid_argument` out of the VM instead of returning an internal error. Found
+by the malformed-chunk cases in `test/regression.ml`. It now falls back to a
+dummy location.
+
+**Mutually recursive closures saw `()` instead of each other. (fixed)** In the
+first VM, a closure copied its free variables before the other closure of the
+group existed, so `even` called `odd` through a unit value and the run died
+with "non-function applied". Closures are now all built first and then
+patched. This is the bug the `SET_FREE` instruction exists for.
+
+**`Switch_constr` took the wrong arm when a nested pattern failed. (fixed)**
+`Cons (_, Nil)` was treated as irrefutable once its head matched. If the tail
+was not `Nil`, the VM jumped to `MATCH_FAIL` instead of trying the next arm.
+Merge sort on the VM broke; the interpreter did not. A switch is now used only
+when every constructor argument is a variable, a wildcard, or a tuple of them.
+
+**`!r.x` could not be parsed without a conflict. (fixed)** `!` and `.` compete
+for the same operand: `!r.x` could be `(!r).x` or `!(r.x)`. The grammar was
+restructured so that `!` applies to a projection, which makes it `!(r.x)`, and
+Menhir reports no conflicts. The sequence `;` and record `;` needed the same
+care: a field's right-hand side stops below `;`, so `{ x = 1; y = 2 }` is not
+`1; y`. `;;` is a separate token.
+
+**Hover answered with a type from the prelude. (fixed)** The type side table
+for hover is built for the prelude and the user's file together. The server
+did not filter by file, so a hover at a place where the user's file had no
+expression (a keyword, or a line past the end) returned the type of whichever
+prelude expression sat at that line and column; I saw `'a list` for line 9
+of a two-line file. The server now keeps only spans from the user's file.
+`test/lsp.ml` hovers every line of a one-line file and expects only line 0.
+
+**The `^` operator was not routed. (stretch 1, not in the tag)** String
+concatenation had a token and a typing rule, but `binop` had no case that
+sent it anywhere. Found while checking the first string tests. The fix is in
+the stash with the rest of stretch 1.
+
+**bisect_ppx wrote no coverage file in the test sandbox. (tooling)** The
+default output name is relative, and Dune runs the tests in a sandbox, so the
+files were created and deleted. `BISECT_FILE` has to be an absolute path.
+
+**Function equality passes the type checker. (open)** `=` has type
+`'a -> 'a -> bool`, so `(fun x -> x) = (fun x -> x)` is accepted and then
+fails at run time with "This is a type-checker bug: a primitive was used at
+the wrong type". The error is located and nothing crashes, but the message is
+wrong: the checker did not make a mistake. `test/regression.ml` records the
+output on all four configurations.
+
+**Unbounded recursion is slow to stop in the interpreter. (open)** The VM
+stops `let rec f n = f (n + 1) + 1` with "Stack overflow" in 0.3 s. The
+interpreter uses the OCaml stack; after 40 seconds it was still running and
+had grown to 1.9 GB. I did not wait for it to finish. The documented contract
+(a clean error, never a crash) is therefore met only in principle there.
+
+**Hover disappears when the file has a type error. (open)** Types come from a
+successful inference, so one mistake removes every hover in the file.

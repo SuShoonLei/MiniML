@@ -36,7 +36,14 @@ type token_desc =
   | Or_op
   | Arrow
   | Comma
+  | Semi
   | Semi_semi
+  | Dot
+  | Colon
+  | Colon_eq
+  | Bang
+  | Lbrace
+  | Rbrace
   | Lparen
   | Rparen
   | Bar
@@ -53,3 +60,9 @@ val lex : filename:string -> string -> (token list, Error.t) result
     final [Eof]. [Error] is the first problem: an illegal character, an
     unterminated comment, or an integer that does not fit in a 63-bit int. This
     function does not raise. *)
+
+val lex_recovering : filename:string -> string -> token list * Error.t list
+(** Lex [source] while recovering from illegal characters: each one is reported
+    and skipped, and scanning continues. An unterminated comment or an invalid
+    integer still ends the scan; that error is included in the list and the
+    token list ends with [Eof]. This function does not raise. *)

@@ -1,3 +1,8 @@
 (executable
  (name main)
- (libraries minml))
+ (libraries minml minml_lsp unix linenoise))
+
+(executable
+ (name bench)
+ (libraries minml unix)
+ (modules bench))

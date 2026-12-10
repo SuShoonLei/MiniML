@@ -1,0 +1,64 @@
+{
+  "name": "minml-vscode",
+  "displayName": "MiniML",
+  "description": "MiniML language support: syntax highlighting, diagnostics and hover via `minml lsp`.",
+  "version": "0.0.1",
+  "private": true,
+  "publisher": "minml-local",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://example.invalid/minml"
+  },
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onLanguage:miniml"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "miniml",
+        "aliases": [
+          "MiniML",
+          "miniml"
+        ],
+        "extensions": [
+          ".mml"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "miniml",
+        "scopeName": "source.miniml",
+        "path": "./syntaxes/miniml.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "MiniML",
+      "properties": {
+        "minml.serverPath": {
+          "type": "string",
+          "default": "minml",
+          "markdownDescription": "Path to the `minml` executable. The extension runs `<serverPath> lsp`. Use an absolute path to a binary under `_build/` if `minml` is not on your PATH."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "package": "vsce package"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.0.0"
+  }
+}

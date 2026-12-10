@@ -2,19 +2,58 @@
 
 open Syntax
 
-type config = { strict : bool; dump_ast : bool; dump_types : bool }
+type backend = Interpreter | Vm
 
-let default = { strict = false; dump_ast = false; dump_types = false }
+type config = {
+  strict : bool;
+  dump_ast : bool;
+  dump_types : bool;
+  color : Error.color_mode;
+  backend : backend;
+  dump_bytecode : bool;
+  dump_core : bool;
+  opt : bool;
+  max_frames : int;
+}
+
+let default =
+  {
+    strict = false;
+    dump_ast = false;
+    dump_types = false;
+    color = Error.Auto;
+    backend = Interpreter;
+    dump_bytecode = false;
+    dump_core = false;
+    opt = false;
+    max_frames = Vm.default_max_frames;
+  }
 
 type request =
   | Run of config * string
   | Check of config * string
   | Repl of config
+  | Lsp
 
 let usage =
-  "Usage: minml run [--strict] [--dump-ast] [--dump-types] <file.mml>\n\
-   minml check [--strict] [--dump-ast] [--dump-types] <file.mml>\n\
-   minml repl [--strict] [--dump-ast] [--dump-types]\n"
+  "Usage: minml run [--strict] [--dump-ast] [--dump-types] [--dump-bytecode] \
+   [--dump-core] [--opt] [--backend=interpreter|vm] \
+   [--color=auto|always|never] <file.mml>\n\
+   minml check [--strict] [--dump-ast] [--dump-types] \
+   [--color=auto|always|never] <file.mml>\n\
+   minml repl [--strict] [--dump-ast] [--dump-types] [--color=auto|always|never]\n\
+   minml lsp\n"
+
+let parse_color = function
+  | "auto" -> Some Error.Auto
+  | "always" -> Some Error.Always
+  | "never" -> Some Error.Never
+  | _ -> None
+
+let parse_backend = function
+  | "interpreter" -> Some Interpreter
+  | "vm" -> Some Vm
+  | _ -> None
 
 let parse_args args =
   let rec split cfg files = function
@@ -22,6 +61,28 @@ let parse_args args =
     | "--strict" :: rest -> split { cfg with strict = true } files rest
     | "--dump-ast" :: rest -> split { cfg with dump_ast = true } files rest
     | "--dump-types" :: rest -> split { cfg with dump_types = true } files rest
+    | "--dump-bytecode" :: rest ->
+        split { cfg with dump_bytecode = true } files rest
+    | "--dump-core" :: rest -> split { cfg with dump_core = true } files rest
+    | "--opt" :: rest -> split { cfg with opt = true } files rest
+    | "--backend" :: value :: rest -> (
+        match parse_backend value with
+        | Some backend -> split { cfg with backend } files rest
+        | None -> Error usage)
+    | arg :: rest
+      when String.length arg > 10 && String.sub arg 0 10 = "--backend=" -> (
+        match parse_backend (String.sub arg 10 (String.length arg - 10)) with
+        | Some backend -> split { cfg with backend } files rest
+        | None -> Error usage)
+    | "--color" :: value :: rest -> (
+        match parse_color value with
+        | Some color -> split { cfg with color } files rest
+        | None -> Error usage)
+    | arg :: rest when String.length arg > 8 && String.sub arg 0 8 = "--color="
+      -> (
+        match parse_color (String.sub arg 8 (String.length arg - 8)) with
+        | Some color -> split { cfg with color } files rest
+        | None -> Error usage)
     | arg :: _ when String.length arg >= 2 && String.sub arg 0 2 = "--" ->
         Error usage
     | arg :: rest -> split cfg (arg :: files) rest
@@ -31,7 +92,13 @@ let parse_args args =
   | Ok (cfg, [ "run"; path ]) -> Ok (Run (cfg, path))
   | Ok (cfg, [ "check"; path ]) -> Ok (Check (cfg, path))
   | Ok (cfg, [ "repl" ]) -> Ok (Repl cfg)
+  | Ok (_, [ "lsp" ]) -> Ok Lsp
   | Ok _ -> Error usage
+
+let with_color cfg f =
+  let previous = Error.color_mode () in
+  Error.set_color_mode cfg.color;
+  Fun.protect ~finally:(fun () -> Error.set_color_mode previous) f
 
 type answer = { status : int; stdout : string; stderr : string; quit : bool }
 
@@ -66,7 +133,7 @@ let strict_error cfg (warning : Error.warning) =
   &&
   match warning.issue with
   | Error.Non_exhaustive _ -> true
-  | Error.Redundant_arm -> false
+  | Error.Redundant_arm | Error.Non_unit_sequence -> false
 
 let rec any_strict cfg = function
   | [] -> false
@@ -74,9 +141,16 @@ let rec any_strict cfg = function
 
 let render_one cfg user (warning : Error.warning) =
   if strict_error cfg warning then
+    let payload =
+      match warning.issue with
+      | Error.Non_exhaustive text ->
+          Error.Match_issue (Error.Non_exhaustive text)
+      | Error.Redundant_arm -> Error.Match_issue Error.Redundant_arm
+      | Error.Non_unit_sequence -> Error.Match_issue Error.Redundant_arm
+    in
     Error.render
       ~source:(source_for warning.loc.file user)
-      (Error.make (Error.Match_issue warning.issue) warning.loc)
+      (Error.make payload warning.loc)
   else Error.render_warning ~source:(source_for warning.loc.file user) warning
 
 let rec render_warnings cfg user = function
@@ -129,36 +203,96 @@ let rec show_results = function
 
 let pack status stdout stderr quit = { status; stdout; stderr; quit }
 
+let render_errors source errors =
+  String.concat "" (List.map (Error.render ~source) errors)
+
+let has_syntax_error (errors : Error.t list) =
+  List.exists (fun (err : Error.t) -> err.kind = Error.Syntax_error) errors
+
 let check_text cfg ~filename source ~execute =
+  with_color cfg @@ fun () ->
   let out_ast = dump_ast cfg in
   match prelude_ast () with
   | Error err -> pack 1 "" (Error.render ~source:Prelude.source err) false
   | Ok prelude -> (
-      match Parse.program ~filename source with
-      | Error err -> pack 1 (out_ast []) (Error.render ~source err) false
-      | Ok user -> (
-          match Infer.program ~builtins:true (prelude @ user) with
-          | Error err -> pack 1 (out_ast user) (render_error source err) false
-          | Ok (types, warnings) -> (
-              let stderr = render_warnings cfg source warnings in
-              if any_strict cfg warnings then pack 1 (out_ast user) stderr false
-              else
-                let stdout = out_ast user ^ dump_types cfg types in
-                if not execute then pack 0 stdout stderr false
-                else
-                  let printed = Buffer.create 64 in
-                  let status =
+      let user, parse_errors = Parse.program_recovering ~filename source in
+      (* Syntax errors: report them (and any lex errors) and skip type-checking.
+         Lex-only recovery: still type-check the partial AST, then fail. *)
+      if has_syntax_error parse_errors then
+        pack 1 (out_ast user) (render_errors source parse_errors) false
+      else
+        match Infer.program ~builtins:true (prelude @ user) with
+        | Error err ->
+            pack 1 (out_ast user)
+              (render_errors source parse_errors ^ render_error source err)
+              false
+        | Ok (types, warnings) -> (
+            let stderr =
+              render_errors source parse_errors
+              ^ render_warnings cfg source warnings
+            in
+            let stdout = out_ast user ^ dump_types cfg types in
+            if any_strict cfg warnings then pack 1 stdout stderr false
+            else if parse_errors <> [] && not execute then
+              pack 1 stdout stderr false
+            else if not execute then pack 0 stdout stderr false
+            else
+              let printed = Buffer.create 64 in
+              let full = prelude @ user in
+              let full, core_dump =
+                if cfg.opt || cfg.dump_core then
+                  let core = Lower.program full in
+                  let core = if cfg.opt then Optimize.program core else core in
+                  let dump =
+                    if cfg.dump_core then Core.show_program core else ""
+                  in
+                  (Lower.to_syntax core, dump)
+                else (full, "")
+              in
+              let dump_bc =
+                if cfg.dump_bytecode && cfg.backend = Vm then
+                  match Compile.program full with
+                  | Ok chunk -> Bytecode.show chunk
+                  | Error _ -> ""
+                else ""
+              in
+              let dump = core_dump ^ dump_bc in
+              let status =
+                match cfg.backend with
+                | Interpreter ->
                     Eval.with_output (Buffer.add_string printed) (fun () ->
-                        match Eval.exec Eval.initial (prelude @ user) with
+                        match Eval.exec Eval.initial full with
                         | Error err -> Error (stderr ^ render_error source err)
                         | Ok (_, values) ->
                             Buffer.add_string printed (show_results values);
                             Ok ())
-                  in
-                  match status with
-                  | Ok () ->
-                      pack 0 (stdout ^ Buffer.contents printed) stderr false
-                  | Error stderr -> pack 1 stdout stderr false)))
+                | Vm -> (
+                    match Compile.program full with
+                    | Error err -> Error (stderr ^ render_error source err)
+                    | Ok chunk ->
+                        Eval.with_output (Buffer.add_string printed) (fun () ->
+                            match
+                              Vm.run ~max_frames:cfg.max_frames
+                                ~output:(Buffer.add_string printed)
+                                chunk
+                            with
+                            | Error err ->
+                                Error (stderr ^ render_error source err)
+                            | Ok values ->
+                                List.iter
+                                  (fun v ->
+                                    Buffer.add_string printed
+                                      (Vm.show_value v ^ "\n"))
+                                  values;
+                                Ok ()))
+              in
+              match status with
+              | Ok () ->
+                  pack
+                    (if parse_errors <> [] then 1 else 0)
+                    (stdout ^ dump ^ Buffer.contents printed)
+                    stderr false
+              | Error stderr -> pack 1 (stdout ^ dump) stderr false))
 
 let run_source cfg ~filename source =
   check_text cfg ~filename source ~execute:true
@@ -207,7 +341,14 @@ let closed_type arg =
       match Parse.expr ~filename:"repl" arg with
       | Ok _ -> true
       | Error err -> (
-          match err.payload with Error.Unexpected_end -> false | _ -> true))
+          match err.payload with
+          | Error.Unexpected_end -> false
+          (* Per-state messages report EOF as a zero-width span. *)
+          | Error.Syntax_message _
+            when err.loc.start_col = err.loc.end_col
+                 && err.loc.start_line = err.loc.end_line ->
+              false
+          | _ -> true))
 
 let immediate line =
   let text = String.trim line in
@@ -285,12 +426,14 @@ let load_phrase cfg state path =
   | path -> (
       match read_file path with
       | Error msg -> same state (pack 1 "" ("Error: " ^ msg ^ "\n") false)
-      | Ok source -> (
-          match Parse.program ~filename:path source with
-          | Error err -> same state (pack 1 "" (Error.render ~source err) false)
-          | Ok decls -> commit cfg state path source decls))
+      | Ok source ->
+          let decls, errs = Parse.program_recovering ~filename:path source in
+          if errs <> [] then
+            same state (pack 1 "" (render_errors source errs) false)
+          else commit cfg state path source decls)
 
 let phrase cfg state text =
+  with_color cfg @@ fun () ->
   let trimmed = strip_trailer text in
   match command ":quit" trimmed with
   | Some _ -> same state (pack 0 "" "" true)
@@ -303,7 +446,7 @@ let phrase cfg state text =
           | None -> (
               match command ":type" trimmed with
               | Some arg -> type_phrase cfg state arg
-              | None -> (
+              | None ->
                   if String.length trimmed > 0 && trimmed.[0] = ':' then
                     same state
                       (pack 1 ""
@@ -311,8 +454,7 @@ let phrase cfg state text =
                          false)
                   else
                     let filename = Printf.sprintf "repl-%d" state.next_id in
-                    match Parse.program ~filename text with
-                    | Error err ->
-                        same state
-                          (pack 1 "" (Error.render ~source:text err) false)
-                    | Ok decls -> commit cfg state filename text decls))))
+                    let decls, errs = Parse.program_recovering ~filename text in
+                    if errs <> [] then
+                      same state (pack 1 "" (render_errors text errs) false)
+                    else commit cfg state filename text decls)))

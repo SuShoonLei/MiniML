@@ -1,0 +1,5 @@
+(library
+ (name minml_lsp)
+ (libraries minml yojson unix)
+ (instrumentation
+  (backend bisect_ppx)))

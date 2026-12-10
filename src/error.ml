@@ -7,12 +7,20 @@ type kind =
   | Runtime_error
   | Internal_error
 
-(** Whether an unbound name is a value, a constructor, or a type. *)
-type name_sort = Value | Constructor | Type_name
+(** Whether an unbound name is a value, a constructor, a type, or a record
+    field. *)
+type name_sort = Value | Constructor | Type_name | Field
 
 (** A static match problem. The string on [Non_exhaustive] is one missing
     pattern. *)
 type match_issue = Non_exhaustive of string | Redundant_arm
+
+(** A non-fatal diagnostic: match issues, or a sequence whose left side is not
+    [unit]. *)
+type warning_issue =
+  | Non_exhaustive of string
+  | Redundant_arm
+  | Non_unit_sequence
 
 (** The facts behind an error. This is data, not a finished sentence. *)
 type payload =
@@ -21,15 +29,23 @@ type payload =
   | Unterminated_comment
   | Unexpected_token of string
   | Unexpected_end
+  | Syntax_message of string
   | Type_mismatch of { actual : string; expected : string }
   | Infinite_type
   | Unbound of { sort : name_sort; name : string; suggestion : string option }
   | Bad_type_arity of { name : string; expected : int; actual : int }
   | Duplicate_constructor of string
+  | Duplicate_type of string
   | Duplicate_binding of string
+  | Duplicate_field of string
+  | Missing_field of string
+  | Foreign_field of { field : string; record : string }
+  | Reserved_type of string
   | Match_issue of match_issue
   | Division_by_zero
   | Match_failure
+  | Stack_overflow
+  | Index_out_of_bounds
   | Applied_non_function
   | Bad_constructor_arity
   | Bad_primitive
@@ -41,18 +57,20 @@ type t = { kind : kind; loc : Syntax.location; payload : payload }
 (** One error. [kind] is determined by [payload]. Outside this module the record
     can be read and matched, and [make] is how it is built. *)
 
-type warning = { loc : Syntax.location; issue : match_issue }
-(** A non-fatal match diagnostic. Strict mode reports the same issue as an
-    error. *)
+type warning = { loc : Syntax.location; issue : warning_issue }
+(** A non-fatal diagnostic. Strict mode turns [Non_exhaustive] into an error. *)
 
 let kind_of_payload = function
   | Invalid_character _ | Invalid_integer _ | Unterminated_comment -> Lex_error
-  | Unexpected_token _ | Unexpected_end -> Syntax_error
+  | Unexpected_token _ | Unexpected_end | Syntax_message _ -> Syntax_error
   | Type_mismatch _ | Infinite_type | Unbound _ | Bad_type_arity _
-  | Duplicate_constructor _ | Duplicate_binding _ ->
+  | Duplicate_constructor _ | Duplicate_type _ | Duplicate_binding _
+  | Duplicate_field _ | Missing_field _ | Foreign_field _ | Reserved_type _ ->
       Type_error
   | Match_issue _ -> Pattern_error
-  | Division_by_zero | Match_failure | Nesting_too_deep -> Runtime_error
+  | Division_by_zero | Match_failure | Stack_overflow | Index_out_of_bounds
+  | Nesting_too_deep ->
+      Runtime_error
   | Applied_non_function | Bad_constructor_arity | Bad_primitive
   | Recursive_value | Unexpected_failure _ ->
       Internal_error
@@ -136,44 +154,53 @@ let caret_line ~gutter_width ~line ~start_col ~end_col ~multi =
   let width = if width < 1 then 1 else width in
   String.make (gutter_width + start - 1) ' ' ^ String.make width '^'
 
-let frame source (loc : Syntax.location) =
-  match line_at loc.start_line (split_lines source) with
-  | None -> [ Printf.sprintf "  (no source line %d)" loc.start_line ]
-  | Some line ->
-      let gutter = Printf.sprintf "  %d | " loc.start_line in
-      let caret =
-        caret_line ~gutter_width:(String.length gutter) ~line
-          ~start_col:loc.start_col ~end_col:loc.end_col
-          ~multi:(loc.end_line > loc.start_line)
-      in
-      [ gutter ^ line; caret ]
-
 let name_sort_word = function
   | Value -> "value"
   | Constructor -> "constructor"
   | Type_name -> "type"
+  | Field -> "field"
 
-let match_body = function
+let match_body (issue : match_issue) =
+  match issue with
   | Non_exhaustive witness ->
       [ "This pattern-match is not exhaustive."; "Missing pattern: " ^ witness ]
   | Redundant_arm -> [ "This match arm is redundant." ]
 
+let warning_body (issue : warning_issue) =
+  match issue with
+  | Non_exhaustive witness ->
+      [ "This pattern-match is not exhaustive."; "Missing pattern: " ^ witness ]
+  | Redundant_arm -> [ "This match arm is redundant." ]
+  | Non_unit_sequence ->
+      [
+        "This expression should have type unit.";
+        "Its value is discarded by the sequence.";
+      ]
+
 let headline = function
   | Invalid_character _ | Unterminated_comment -> "Lex error"
   | Invalid_integer _ -> "Invalid integer"
-  | Unexpected_token _ | Unexpected_end -> "Syntax error"
+  | Unexpected_token _ | Unexpected_end | Syntax_message _ -> "Syntax error"
   | Type_mismatch _ -> "Type mismatch"
   | Infinite_type -> "Infinite type"
   | Unbound { sort = Value; _ } -> "Unbound value"
   | Unbound { sort = Constructor; _ } -> "Unbound constructor"
   | Unbound { sort = Type_name; _ } -> "Unbound type"
+  | Unbound { sort = Field; _ } -> "Unbound field"
   | Bad_type_arity _ -> "Wrong type-constructor arity"
   | Duplicate_constructor _ -> "Duplicate constructor"
+  | Duplicate_type _ -> "Duplicate type"
   | Duplicate_binding _ -> "Duplicate pattern variable"
+  | Duplicate_field _ -> "Duplicate field"
+  | Missing_field _ -> "Missing field"
+  | Foreign_field _ -> "Field from another record"
+  | Reserved_type _ -> "Reserved type name"
   | Match_issue (Non_exhaustive _) -> "Non-exhaustive match"
   | Match_issue Redundant_arm -> "Redundant pattern"
   | Division_by_zero -> "Division by zero"
   | Match_failure -> "Match failure"
+  | Stack_overflow -> "Stack overflow"
+  | Index_out_of_bounds -> "Index out of bounds"
   | Nesting_too_deep -> "Nesting too deep"
   | Applied_non_function | Bad_constructor_arity | Bad_primitive
   | Recursive_value | Unexpected_failure _ ->
@@ -186,6 +213,12 @@ let body = function
   | Unterminated_comment -> [ "This comment is not closed." ]
   | Unexpected_token tok -> [ "Unexpected token: " ^ tok ]
   | Unexpected_end -> [ "Unexpected end of input." ]
+  | Syntax_message msg ->
+      let n = String.length msg in
+      let msg =
+        if n > 0 && msg.[n - 1] = '\n' then String.sub msg 0 (n - 1) else msg
+      in
+      [ msg ]
   | Type_mismatch { actual; expected } ->
       [
         "This expression has type " ^ actual;
@@ -205,11 +238,23 @@ let body = function
       ]
   | Duplicate_constructor name ->
       [ "Constructor " ^ name ^ " is defined more than once." ]
+  | Duplicate_type name ->
+      [ "Type " ^ name ^ " is defined more than once in this group." ]
   | Duplicate_binding name ->
       [ "Variable " ^ name ^ " is bound twice in this pattern." ]
+  | Duplicate_field name -> [ "Field " ^ name ^ " is defined more than once." ]
+  | Missing_field name -> [ "Field " ^ name ^ " is missing from this record." ]
+  | Foreign_field { field; record } ->
+      [ "Field " ^ field ^ " does not belong to record type " ^ record ^ "." ]
+  | Reserved_type name ->
+      [
+        "The type constructor " ^ name ^ " is built-in and cannot be redefined.";
+      ]
   | Match_issue issue -> match_body issue
   | Division_by_zero -> [ "Division by zero." ]
   | Match_failure -> [ "Match failure." ]
+  | Stack_overflow -> [ "stack overflow" ]
+  | Index_out_of_bounds -> [ "index out of bounds" ]
   | Applied_non_function ->
       [ "This is a type-checker bug: a non-function was applied." ]
   | Bad_constructor_arity ->
@@ -231,21 +276,72 @@ let body = function
 let warning_headline = function
   | Non_exhaustive _ -> "Non-exhaustive match"
   | Redundant_arm -> "Redundant pattern"
+  | Non_unit_sequence -> "Non-unit sequence"
 
-let finish label headline body source loc =
-  let head = Printf.sprintf "%s: %s at %s" label headline (loc_phrase loc) in
+type color_mode = Auto | Always | Never
+
+let color_mode_ref = ref Auto
+let color_mode () = !color_mode_ref
+let set_color_mode mode = color_mode_ref := mode
+
+let no_color_set () =
+  match Sys.getenv_opt "NO_COLOR" with
+  | Some value -> value <> ""
+  | None -> false
+
+let color_enabled () =
+  match !color_mode_ref with
+  | Never -> false
+  | Always -> true
+  | Auto -> (not (no_color_set ())) && Unix.isatty Unix.stderr
+
+let ansi_reset = "\027[0m"
+let ansi_red = "\027[31m"
+let ansi_yellow = "\027[33m"
+let ansi_dim = "\027[2m"
+let paint enabled code text = if enabled then code ^ text ^ ansi_reset else text
+
+let frame ~color ~accent source (loc : Syntax.location) =
+  match line_at loc.start_line (split_lines source) with
+  | None -> [ Printf.sprintf "  (no source line %d)" loc.start_line ]
+  | Some line ->
+      let number = string_of_int loc.start_line in
+      let gutter_plain = Printf.sprintf "  %s | " number in
+      let gutter = Printf.sprintf "  %s | " (paint color ansi_dim number) in
+      let caret =
+        caret_line
+          ~gutter_width:(String.length gutter_plain)
+          ~line ~start_col:loc.start_col ~end_col:loc.end_col
+          ~multi:(loc.end_line > loc.start_line)
+      in
+      [ gutter ^ line; paint color accent caret ]
+
+let finish ~accent label headline body source loc =
+  let color = color_enabled () in
+  let head =
+    Printf.sprintf "%s: %s at %s" (paint color accent label) headline
+      (loc_phrase loc)
+  in
   let lines =
-    (head :: frame source loc) @ List.map (fun line -> "  " ^ line) body
+    (head :: frame ~color ~accent source loc)
+    @ List.map (fun line -> "  " ^ line) body
   in
   String.concat "\n" lines ^ "\n"
 
+let message err = String.concat " " (headline err.payload :: body err.payload)
+
+let warning_message (w : warning) =
+  String.concat " " (warning_headline w.issue :: warning_body w.issue)
+
 let render ~source err =
-  finish "Error" (headline err.payload) (body err.payload) source err.loc
+  finish ~accent:ansi_red "Error" (headline err.payload) (body err.payload)
+    source err.loc
 
 let render_warning ~source warning =
-  finish "Warning"
+  finish ~accent:ansi_yellow "Warning"
     (warning_headline warning.issue)
-    (match_body warning.issue) source warning.loc
+    (warning_body warning.issue)
+    source warning.loc
 
 let protect loc f =
   try f () with

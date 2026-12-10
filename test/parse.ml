@@ -117,7 +117,7 @@ let%expect_test "let = 1" =
     Error: Syntax error at test.mml, line 1, characters 5-6
       1 | let = 1
               ^
-      Unexpected token: =
+      Expected a binding after `let`.
     |}]
 
 let%expect_test "if without else" =
@@ -127,7 +127,7 @@ let%expect_test "if without else" =
     Error: Syntax error at test.mml, line 1, characters 15-15
       1 | if true then 1
                         ^
-      Unexpected end of input.
+      Expected `else` after the `then` branch of `if`.
     |}]
 
 let%expect_test "chained comparison" =
@@ -137,7 +137,7 @@ let%expect_test "chained comparison" =
     Error: Syntax error at test.mml, line 1, characters 7-8
       1 | 1 < 2 < 3
                 ^
-      Unexpected token: <
+      A comparison cannot be chained; use parentheses or Boolean connectives.
     |}]
 
 let%expect_test "fun without a parameter" =
@@ -147,7 +147,7 @@ let%expect_test "fun without a parameter" =
     Error: Syntax error at test.mml, line 1, characters 5-7
       1 | fun -> x
               ^^
-      Unexpected token: ->
+      Expected a parameter name after `fun`.
     |}]
 
 let%expect_test "dangling operator" =
@@ -157,7 +157,7 @@ let%expect_test "dangling operator" =
     Error: Syntax error at test.mml, line 1, characters 6-7
       1 | (1 + )
                ^
-      Unexpected token: )
+      Expected an expression.
     |}]
 
 let%expect_test "match without an arm" =
@@ -167,7 +167,7 @@ let%expect_test "match without an arm" =
     Error: Syntax error at test.mml, line 1, characters 13-13
       1 | match x with
                       ^
-      Unexpected end of input.
+      Expected a match arm after `with`.
     |}]
 
 let%expect_test "a lex error is not turned into a syntax error" =

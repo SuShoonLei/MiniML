@@ -30,6 +30,18 @@ val program :
     afterwards. The default [mode] is [Levels]. When [builtins] is true,
     [print_int] and [print_bool] are in scope. This function does not raise. *)
 
+val program_hover :
+  ?mode:mode ->
+  ?builtins:bool ->
+  Syntax.program ->
+  ( Types.t list * Error.warning list * (Syntax.location * string) list,
+    Error.t )
+  result
+(** Like [program], and also collect [(location, printed type)] for every
+    expression and value binding name. The side table is filled only on this
+    path so ordinary [program] pays nothing. Types use canonical ['a], ['b], …
+    names. *)
+
 val environment :
   ?mode:mode ->
   ?builtins:bool ->

@@ -44,21 +44,22 @@ let%expect_test "prelude type-checks with no warnings" =
             warnings);
       [%expect
         {|
-    type 'a list = Nil | Cons of 'a * 'a list
-    type 'a option = None | Some of 'a
-    print_int : int -> unit
-    print_bool : bool -> unit
-    map : ('a -> 'b) -> 'a list -> 'b list
-    filter : ('a -> bool) -> 'a list -> 'a list
-    fold_left : ('a -> 'b -> 'a) -> 'a -> 'b list -> 'a
-    fold_right : ('a -> 'b -> 'b) -> 'a list -> 'b -> 'b
-    length : 'a list -> int
-    append : 'a list -> 'a list -> 'a list
-    rev : 'a list -> 'a list
-    fst : 'a * 'b -> 'a
-    snd : 'a * 'b -> 'b
-    not : bool -> bool
-    |}]
+        type 'a list = Nil | Cons of 'a * 'a list
+        type 'a option = None | Some of 'a
+        ref : 'a -> 'a ref
+        print_int : int -> unit
+        print_bool : bool -> unit
+        map : ('a -> 'b) -> 'a list -> 'b list
+        filter : ('a -> bool) -> 'a list -> 'a list
+        fold_left : ('a -> 'b -> 'a) -> 'a -> 'b list -> 'a
+        fold_right : ('a -> 'b -> 'b) -> 'a list -> 'b -> 'b
+        length : 'a list -> int
+        append : 'a list -> 'a list -> 'a list
+        rev : 'a list -> 'a list
+        fst : 'a * 'b -> 'a
+        snd : 'a * 'b -> 'b
+        not : bool -> bool
+        |}]
 
 let%expect_test "type mismatch names both types" =
   check "map 5 Nil";

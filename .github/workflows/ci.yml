@@ -19,7 +19,7 @@ jobs:
           ocaml-compiler: "5.4"
 
       - name: Install dependencies
-        run: opam install dune menhir ppx_expect qcheck --yes
+        run: opam install dune menhir ppx_expect qcheck linenoise yojson --yes
 
       - name: Build
         run: opam exec -- dune build

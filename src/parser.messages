@@ -1,0 +1,1623 @@
+program: WITH
+##
+## Ends in an error in state: 0.
+##
+## program' -> . program [ # ]
+##
+## The known suffix of the stack is as follows:
+##
+##
+
+Expected a declaration or expression.
+
+program: TYPE WITH
+##
+## Ends in an error in state: 1.
+##
+## declaration -> TYPE . type_def type_defs_and [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BANG ]
+##
+## The known suffix of the stack is as follows:
+## TYPE
+##
+
+Expected a type definition after `type`.
+
+program: TYPE LPAREN WITH
+##
+## Ends in an error in state: 3.
+##
+## type_params -> LPAREN . tyvar_list RPAREN [ IDENT ]
+##
+## The known suffix of the stack is as follows:
+## LPAREN
+##
+
+Expected a type variable.
+
+program: TYPE LPAREN TYVAR WITH
+##
+## Ends in an error in state: 4.
+##
+## tyvar_list -> TYVAR . [ RPAREN ]
+## tyvar_list -> TYVAR . COMMA tyvar_list [ RPAREN ]
+##
+## The known suffix of the stack is as follows:
+## TYVAR
+##
+
+Expected `,`.
+
+program: TYPE LPAREN TYVAR COMMA WITH
+##
+## Ends in an error in state: 5.
+##
+## tyvar_list -> TYVAR COMMA . tyvar_list [ RPAREN ]
+##
+## The known suffix of the stack is as follows:
+## TYVAR COMMA
+##
+
+Expected a type variable.
+
+program: TYPE TYVAR WITH
+##
+## Ends in an error in state: 9.
+##
+## type_def -> type_params . IDENT EQ type_body [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## type_params
+##
+
+Expected a type name after `type`.
+
+program: TYPE IDENT WITH
+##
+## Ends in an error in state: 10.
+##
+## type_def -> type_params IDENT . EQ type_body [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## type_params IDENT
+##
+
+Expected `=` after the type name.
+
+program: TYPE IDENT EQ WITH
+##
+## Ends in an error in state: 11.
+##
+## type_def -> type_params IDENT EQ . type_body [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## type_params IDENT EQ
+##
+
+Expected constructors or a record type.
+
+program: TYPE IDENT EQ LBRACE WITH
+##
+## Ends in an error in state: 12.
+##
+## type_body -> LBRACE . field_decls RBRACE [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## LBRACE
+##
+
+Expected a field declaration.
+
+program: TYPE IDENT EQ LBRACE IDENT WITH
+##
+## Ends in an error in state: 13.
+##
+## field_decl -> IDENT . COLON typ [ SEMI RBRACE ]
+##
+## The known suffix of the stack is as follows:
+## IDENT
+##
+
+Expected `:` after a record field name.
+
+program: TYPE IDENT EQ LBRACE IDENT COLON WITH
+##
+## Ends in an error in state: 14.
+##
+## field_decl -> IDENT COLON . typ [ SEMI RBRACE ]
+##
+## The known suffix of the stack is as follows:
+## IDENT COLON
+##
+
+Expected a type after `:` in a field declaration.
+
+program: TYPE IDENT EQ CONSTR OF LPAREN WITH
+##
+## Ends in an error in state: 16.
+##
+## postfix -> LPAREN . typ RPAREN [ TYPE STAR SEMI_SEMI SEMI RPAREN RBRACE MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BAR BANG ARROW AND ]
+##
+## The known suffix of the stack is as follows:
+## LPAREN
+##
+
+Expected a type.
+
+program: TYPE IDENT EQ CONSTR OF LPAREN IDENT SEMI
+##
+## Ends in an error in state: 18.
+##
+## postfix -> LPAREN typ . RPAREN [ TYPE STAR SEMI_SEMI SEMI RPAREN RBRACE MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BAR BANG ARROW AND ]
+## typ -> typ . ARROW typ [ RPAREN ARROW ]
+##
+## The known suffix of the stack is as follows:
+## LPAREN typ
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 22, spurious reduction of production typ -> postfix
+##
+
+Expected `)` or `->`.
+
+program: TYPE IDENT EQ CONSTR OF LPAREN IDENT ARROW WITH
+##
+## Ends in an error in state: 20.
+##
+## typ -> typ ARROW . typ [ SEMI RPAREN RBRACE ARROW ]
+##
+## The known suffix of the stack is as follows:
+## typ ARROW
+##
+
+Expected a type.
+
+program: TYPE IDENT EQ LBRACE IDENT COLON IDENT WITH
+##
+## Ends in an error in state: 22.
+##
+## postfix -> postfix . IDENT [ STAR SEMI RPAREN RBRACE IDENT ARROW ]
+## typ -> postfix . [ SEMI RPAREN RBRACE ARROW ]
+## typ -> postfix . STAR typ_tail [ SEMI RPAREN RBRACE ARROW ]
+##
+## The known suffix of the stack is as follows:
+## postfix
+##
+
+Expected an identifier or `*`.
+
+program: TYPE IDENT EQ LBRACE IDENT COLON IDENT STAR WITH
+##
+## Ends in an error in state: 23.
+##
+## typ -> postfix STAR . typ_tail [ SEMI RPAREN RBRACE ARROW ]
+##
+## The known suffix of the stack is as follows:
+## postfix STAR
+##
+
+Expected a type.
+
+program: TYPE IDENT EQ LBRACE IDENT COLON IDENT STAR IDENT WITH
+##
+## Ends in an error in state: 25.
+##
+## postfix -> postfix . IDENT [ STAR SEMI RPAREN RBRACE IDENT ARROW ]
+## typ_tail -> postfix . [ SEMI RPAREN RBRACE ARROW ]
+## typ_tail -> postfix . STAR typ_tail [ SEMI RPAREN RBRACE ARROW ]
+##
+## The known suffix of the stack is as follows:
+## postfix
+##
+
+Expected an identifier or `*`.
+
+program: TYPE IDENT EQ LBRACE IDENT COLON IDENT STAR IDENT STAR WITH
+##
+## Ends in an error in state: 26.
+##
+## typ_tail -> postfix STAR . typ_tail [ SEMI RPAREN RBRACE ARROW ]
+##
+## The known suffix of the stack is as follows:
+## postfix STAR
+##
+
+Expected a type.
+
+program: TYPE IDENT EQ LBRACE IDENT COLON IDENT RPAREN
+##
+## Ends in an error in state: 29.
+##
+## field_decl -> IDENT COLON typ . [ SEMI RBRACE ]
+## typ -> typ . ARROW typ [ SEMI RBRACE ARROW ]
+##
+## The known suffix of the stack is as follows:
+## IDENT COLON typ
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 22, spurious reduction of production typ -> postfix
+##
+
+Expected `->`.
+
+program: TYPE IDENT EQ LBRACE IDENT COLON IDENT SEMI WITH
+##
+## Ends in an error in state: 33.
+##
+## field_decls -> field_decl SEMI . [ RBRACE ]
+## field_decls -> field_decl SEMI . field_decls [ RBRACE ]
+##
+## The known suffix of the stack is as follows:
+## field_decl SEMI
+##
+
+Expected a field declaration.
+
+program: TYPE IDENT EQ CONSTR WITH
+##
+## Ends in an error in state: 35.
+##
+## constructor -> CONSTR . [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BAR BANG AND ]
+## constructor -> CONSTR . OF arg_list [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## CONSTR
+##
+
+Expected `of`.
+
+program: TYPE IDENT EQ CONSTR OF WITH
+##
+## Ends in an error in state: 36.
+##
+## constructor -> CONSTR OF . arg_list [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## CONSTR OF
+##
+
+Expected a type after `of`.
+
+program: TYPE IDENT EQ CONSTR OF IDENT WITH
+##
+## Ends in an error in state: 37.
+##
+## arg -> postfix . ARROW arg [ TYPE STAR SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BAR BANG AND ]
+## arg -> postfix . [ TYPE STAR SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BAR BANG AND ]
+## postfix -> postfix . IDENT [ TYPE STAR SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BAR BANG ARROW AND ]
+##
+## The known suffix of the stack is as follows:
+## postfix
+##
+
+Expected `->` or an identifier.
+
+program: TYPE IDENT EQ CONSTR OF IDENT ARROW WITH
+##
+## Ends in an error in state: 38.
+##
+## arg -> postfix ARROW . arg [ TYPE STAR SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## postfix ARROW
+##
+
+Expected a type.
+
+program: TYPE IDENT EQ CONSTR OF IDENT STAR WITH
+##
+## Ends in an error in state: 42.
+##
+## arg_list -> arg STAR . arg_list [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## arg STAR
+##
+
+Expected a type.
+
+program: TYPE IDENT EQ CONSTR BAR WITH
+##
+## Ends in an error in state: 47.
+##
+## constructors -> constructor BAR . constructors [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## constructor BAR
+##
+
+Expected a data constructor.
+
+program: TYPE IDENT EQ LBRACE IDENT COLON IDENT RBRACE WITH
+##
+## Ends in an error in state: 49.
+##
+## declaration -> TYPE type_def . type_defs_and [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BANG ]
+##
+## The known suffix of the stack is as follows:
+## TYPE type_def
+##
+
+Expected `and` followed by another type, or the next declaration.
+
+program: TYPE IDENT EQ CONSTR AND WITH
+##
+## Ends in an error in state: 50.
+##
+## type_defs_and -> AND . type_def type_defs_and [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BANG ]
+##
+## The known suffix of the stack is as follows:
+## AND
+##
+
+Expected a type definition.
+
+program: TYPE IDENT EQ CONSTR AND IDENT EQ LBRACE IDENT COLON IDENT RBRACE WITH
+##
+## Ends in an error in state: 51.
+##
+## type_defs_and -> AND type_def . type_defs_and [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BANG ]
+##
+## The known suffix of the stack is as follows:
+## AND type_def
+##
+
+Expected `and` followed by another type, or the next declaration.
+
+sole_expr: MINUS WITH
+##
+## Ends in an error in state: 54.
+##
+## op -> MINUS . op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## MINUS
+##
+
+Expected an expression after `-`.
+
+sole_expr: LPAREN WITH
+##
+## Ends in an error in state: 55.
+##
+## atom -> LPAREN . RPAREN [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE DOT CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## atom -> LPAREN . expression RPAREN [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE DOT CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## LPAREN
+##
+
+Expected an expression after `(`.
+
+sole_expr: MATCH WITH
+##
+## Ends in an error in state: 57.
+##
+## expression -> MATCH . expression WITH BAR arms [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+## expression -> MATCH . expression WITH arms [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## MATCH
+##
+
+Expected an expression after `match`.
+
+sole_expr: LET WITH
+##
+## Ends in an error in state: 58.
+##
+## expression -> LET . bindings IN expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+## expression -> LET . REC bindings IN expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## LET
+##
+
+Expected a binding after `let`.
+
+sole_expr: LET REC WITH
+##
+## Ends in an error in state: 59.
+##
+## expression -> LET REC . bindings IN expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## LET REC
+##
+
+Expected a binding after `let rec`.
+
+program: LET IDENT WITH
+##
+## Ends in an error in state: 60.
+##
+## binding -> IDENT . params EQ expression [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF CONSTR BOOL BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## IDENT
+##
+
+Expected a parameter name or `=`.
+
+program: LET IDENT IDENT WITH
+##
+## Ends in an error in state: 61.
+##
+## params -> IDENT . params [ EQ ]
+##
+## The known suffix of the stack is as follows:
+## IDENT
+##
+
+Expected a parameter name or `=`.
+
+program: LET IDENT EQ WITH
+##
+## Ends in an error in state: 64.
+##
+## binding -> IDENT params EQ . expression [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF CONSTR BOOL BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## IDENT params EQ
+##
+
+Expected an expression.
+
+sole_expr: LBRACE WITH
+##
+## Ends in an error in state: 65.
+##
+## atom -> LBRACE . field_binds RBRACE [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE DOT CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## atom -> LBRACE . projection WITH field_binds RBRACE [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE DOT CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## LBRACE
+##
+
+Expected a field binding after `{`.
+
+sole_expr: LBRACE IDENT UNDERSCORE
+##
+## Ends in an error in state: 67.
+##
+## atom -> IDENT . [ WITH DOT ]
+## field_bind -> IDENT . EQ assign [ SEMI RBRACE ]
+##
+## The known suffix of the stack is as follows:
+## IDENT
+##
+
+Expected `=` after a field name in a record.
+
+sole_expr: LBRACE IDENT EQ WITH
+##
+## Ends in an error in state: 68.
+##
+## field_bind -> IDENT EQ . assign [ SEMI RBRACE ]
+##
+## The known suffix of the stack is as follows:
+## IDENT EQ
+##
+
+Expected an expression after `=` in a field binding.
+
+sole_expr: BANG WITH
+##
+## Ends in an error in state: 72.
+##
+## projection -> BANG . projection [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## BANG
+##
+
+Expected an expression after `!`.
+
+sole_expr: BOOL UNDERSCORE
+##
+## Ends in an error in state: 74.
+##
+## field_chain -> field_chain . DOT IDENT [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE DOT CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## projection -> field_chain . [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## field_chain
+##
+
+Expected `.`.
+
+sole_expr: BOOL DOT WITH
+##
+## Ends in an error in state: 75.
+##
+## field_chain -> field_chain DOT . IDENT [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE DOT CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## field_chain DOT
+##
+
+Expected an identifier.
+
+sole_expr: BOOL COLON_EQ WITH
+##
+## Ends in an error in state: 79.
+##
+## assign -> tuple COLON_EQ . assign [ WITH TYPE THEN SEMI_SEMI SEMI RPAREN RBRACE MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## tuple COLON_EQ
+##
+
+Expected an expression after `:=`.
+
+sole_expr: BOOL STAR WITH
+##
+## Ends in an error in state: 82.
+##
+## op -> op STAR . op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op STAR
+##
+
+Expected an expression.
+
+sole_expr: BOOL SLASH WITH
+##
+## Ends in an error in state: 86.
+##
+## op -> op SLASH . op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op SLASH
+##
+
+Expected an expression.
+
+sole_expr: BOOL PLUS WITH
+##
+## Ends in an error in state: 88.
+##
+## op -> op PLUS . op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op PLUS
+##
+
+Expected an expression.
+
+sole_expr: BOOL MOD WITH
+##
+## Ends in an error in state: 90.
+##
+## op -> op MOD . op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op MOD
+##
+
+Expected an expression.
+
+sole_expr: BOOL OR_OP WITH
+##
+## Ends in an error in state: 92.
+##
+## op -> op OR_OP . op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op OR_OP
+##
+
+Expected an expression.
+
+sole_expr: BOOL NE WITH
+##
+## Ends in an error in state: 94.
+##
+## op -> op NE . op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op NE
+##
+
+Expected an expression.
+
+sole_expr: BOOL NE BOOL NE
+##
+## Ends in an error in state: 95.
+##
+## op -> op . OR_OP op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . AND_OP op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . EQ op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . NE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op NE op . [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . LT op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . LE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . GT op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . GE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . PLUS op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . MINUS op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . STAR op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . SLASH op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . MOD op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op NE op
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+##
+
+A comparison cannot be chained; use parentheses or Boolean connectives.
+
+sole_expr: BOOL MINUS WITH
+##
+## Ends in an error in state: 96.
+##
+## op -> op MINUS . op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op MINUS
+##
+
+Expected an expression.
+
+sole_expr: BOOL LT WITH
+##
+## Ends in an error in state: 98.
+##
+## op -> op LT . op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op LT
+##
+
+Expected an expression.
+
+sole_expr: BOOL LT BOOL NE
+##
+## Ends in an error in state: 99.
+##
+## op -> op . OR_OP op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . AND_OP op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . EQ op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . NE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . LT op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op LT op . [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . LE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . GT op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . GE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . PLUS op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . MINUS op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . STAR op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . SLASH op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . MOD op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op LT op
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+##
+
+A comparison cannot be chained; use parentheses or Boolean connectives.
+
+sole_expr: BOOL LE WITH
+##
+## Ends in an error in state: 100.
+##
+## op -> op LE . op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op LE
+##
+
+Expected an expression.
+
+sole_expr: BOOL LE BOOL NE
+##
+## Ends in an error in state: 101.
+##
+## op -> op . OR_OP op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . AND_OP op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . EQ op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . NE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . LT op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . LE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op LE op . [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . GT op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . GE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . PLUS op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . MINUS op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . STAR op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . SLASH op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . MOD op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op LE op
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+##
+
+A comparison cannot be chained; use parentheses or Boolean connectives.
+
+sole_expr: BOOL GT WITH
+##
+## Ends in an error in state: 102.
+##
+## op -> op GT . op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op GT
+##
+
+Expected an expression.
+
+sole_expr: BOOL GT BOOL NE
+##
+## Ends in an error in state: 103.
+##
+## op -> op . OR_OP op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . AND_OP op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . EQ op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . NE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . LT op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . LE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . GT op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op GT op . [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . GE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . PLUS op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . MINUS op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . STAR op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . SLASH op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . MOD op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op GT op
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+##
+
+A comparison cannot be chained; use parentheses or Boolean connectives.
+
+sole_expr: BOOL GE WITH
+##
+## Ends in an error in state: 104.
+##
+## op -> op GE . op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op GE
+##
+
+Expected an expression.
+
+sole_expr: BOOL GE BOOL NE
+##
+## Ends in an error in state: 105.
+##
+## op -> op . OR_OP op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . AND_OP op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . EQ op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . NE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . LT op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . LE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . GT op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . GE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op GE op . [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . PLUS op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . MINUS op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . STAR op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . SLASH op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . MOD op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op GE op
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+##
+
+A comparison cannot be chained; use parentheses or Boolean connectives.
+
+sole_expr: BOOL EQ WITH
+##
+## Ends in an error in state: 106.
+##
+## op -> op EQ . op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op EQ
+##
+
+Expected an expression.
+
+sole_expr: BOOL EQ BOOL NE
+##
+## Ends in an error in state: 107.
+##
+## op -> op . OR_OP op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . AND_OP op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . EQ op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op EQ op . [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . NE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . LT op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . LE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . GT op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . GE op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . PLUS op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . MINUS op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . STAR op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . SLASH op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+## op -> op . MOD op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op EQ op
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+##
+
+A comparison cannot be chained; use parentheses or Boolean connectives.
+
+sole_expr: BOOL AND_OP WITH
+##
+## Ends in an error in state: 108.
+##
+## op -> op AND_OP . op [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## op AND_OP
+##
+
+Expected an expression.
+
+sole_expr: BOOL COMMA WITH
+##
+## Ends in an error in state: 110.
+##
+## tuple -> op COMMA . tuple_tail [ WITH TYPE THEN SEMI_SEMI SEMI RPAREN RBRACE MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR COLON_EQ BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## op COMMA
+##
+
+Expected an expression after `,` in a tuple.
+
+sole_expr: BOOL COMMA BOOL COMMA WITH
+##
+## Ends in an error in state: 113.
+##
+## tuple_tail -> op COMMA . tuple_tail [ WITH TYPE THEN SEMI_SEMI SEMI RPAREN RBRACE MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR COLON_EQ BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## op COMMA
+##
+
+Expected an expression.
+
+sole_expr: LBRACE BOOL TYPE
+##
+## Ends in an error in state: 117.
+##
+## atom -> LBRACE projection . WITH field_binds RBRACE [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE DOT CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## LBRACE projection
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+##
+
+Expected `with`.
+
+sole_expr: LBRACE BOOL WITH WITH
+##
+## Ends in an error in state: 118.
+##
+## atom -> LBRACE projection WITH . field_binds RBRACE [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE DOT CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## LBRACE projection WITH
+##
+
+Expected a field binding after `with` in a record update.
+
+sole_expr: LBRACE BOOL WITH IDENT WITH
+##
+## Ends in an error in state: 119.
+##
+## field_bind -> IDENT . EQ assign [ SEMI RBRACE ]
+##
+## The known suffix of the stack is as follows:
+## IDENT
+##
+
+Expected `=` after a field name in a record.
+
+sole_expr: LBRACE IDENT EQ BOOL WITH
+##
+## Ends in an error in state: 122.
+##
+## field_binds -> field_bind . [ RBRACE ]
+## field_binds -> field_bind . SEMI [ RBRACE ]
+## field_binds -> field_bind . SEMI field_binds [ RBRACE ]
+##
+## The known suffix of the stack is as follows:
+## field_bind
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+## In state 81, spurious reduction of production tuple -> op
+## In state 78, spurious reduction of production assign -> tuple
+## In state 116, spurious reduction of production field_bind -> IDENT EQ assign
+##
+
+Expected `}` to close the record, or `;` between fields.
+
+sole_expr: LBRACE IDENT EQ BOOL SEMI WITH
+##
+## Ends in an error in state: 123.
+##
+## field_binds -> field_bind SEMI . [ RBRACE ]
+## field_binds -> field_bind SEMI . field_binds [ RBRACE ]
+##
+## The known suffix of the stack is as follows:
+## field_bind SEMI
+##
+
+Expected a field binding `name = expr`.
+
+sole_expr: IF WITH
+##
+## Ends in an error in state: 127.
+##
+## expression -> IF . expression THEN expression ELSE expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## IF
+##
+
+Expected a condition expression after `if`.
+
+sole_expr: FUN WITH
+##
+## Ends in an error in state: 128.
+##
+## expression -> FUN . idents ARROW expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## FUN
+##
+
+Expected a parameter name after `fun`.
+
+sole_expr: FUN IDENT WITH
+##
+## Ends in an error in state: 129.
+##
+## idents -> IDENT . [ ARROW ]
+## idents -> IDENT . idents [ ARROW ]
+##
+## The known suffix of the stack is as follows:
+## IDENT
+##
+
+Expected another parameter or `->` after `fun`.
+
+sole_expr: FUN IDENT ARROW WITH
+##
+## Ends in an error in state: 132.
+##
+## expression -> FUN idents ARROW . expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## FUN idents ARROW
+##
+
+Expected an expression.
+
+sole_expr: BOOL RBRACE
+##
+## Ends in an error in state: 135.
+##
+## seq -> assign . SEMI expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+## seq -> assign . [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## assign
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+## In state 81, spurious reduction of production tuple -> op
+## In state 78, spurious reduction of production assign -> tuple
+##
+
+Expected the end of the expression, or `;` to start a sequence.
+
+sole_expr: BOOL SEMI WITH
+##
+## Ends in an error in state: 136.
+##
+## seq -> assign SEMI . expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## assign SEMI
+##
+
+Expected an expression after `;`.
+
+sole_expr: IF BOOL WITH
+##
+## Ends in an error in state: 138.
+##
+## expression -> IF expression . THEN expression ELSE expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## IF expression
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+## In state 81, spurious reduction of production tuple -> op
+## In state 78, spurious reduction of production assign -> tuple
+## In state 135, spurious reduction of production seq -> assign
+## In state 133, spurious reduction of production expression -> seq
+##
+
+Expected `then` after the condition of `if`.
+
+sole_expr: IF BOOL THEN WITH
+##
+## Ends in an error in state: 139.
+##
+## expression -> IF expression THEN . expression ELSE expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## IF expression THEN
+##
+
+Expected an expression.
+
+sole_expr: IF BOOL THEN BOOL WITH
+##
+## Ends in an error in state: 140.
+##
+## expression -> IF expression THEN expression . ELSE expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## IF expression THEN expression
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+## In state 81, spurious reduction of production tuple -> op
+## In state 78, spurious reduction of production assign -> tuple
+## In state 135, spurious reduction of production seq -> assign
+## In state 133, spurious reduction of production expression -> seq
+##
+
+Expected `else` after the `then` branch of `if`.
+
+sole_expr: IF BOOL THEN BOOL ELSE WITH
+##
+## Ends in an error in state: 141.
+##
+## expression -> IF expression THEN expression ELSE . expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## IF expression THEN expression ELSE
+##
+
+Expected an expression.
+
+sole_expr: LET REC IDENT EQ BOOL TYPE
+##
+## Ends in an error in state: 144.
+##
+## expression -> LET REC bindings . IN expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## LET REC bindings
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+## In state 81, spurious reduction of production tuple -> op
+## In state 78, spurious reduction of production assign -> tuple
+## In state 135, spurious reduction of production seq -> assign
+## In state 133, spurious reduction of production expression -> seq
+## In state 143, spurious reduction of production binding -> IDENT params EQ expression
+## In state 147, spurious reduction of production bindings -> binding
+##
+
+Expected `in` after the bindings of `let rec`.
+
+program: LET REC IDENT EQ BOOL IN WITH
+##
+## Ends in an error in state: 145.
+##
+## expression -> LET REC bindings IN . expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## LET REC bindings IN
+##
+
+Expected an expression.
+
+program: LET IDENT EQ BOOL WITH
+##
+## Ends in an error in state: 147.
+##
+## bindings -> binding . [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF CONSTR BOOL BANG ]
+## bindings -> binding . AND bindings [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF CONSTR BOOL BANG ]
+##
+## The known suffix of the stack is as follows:
+## binding
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+## In state 81, spurious reduction of production tuple -> op
+## In state 78, spurious reduction of production assign -> tuple
+## In state 135, spurious reduction of production seq -> assign
+## In state 133, spurious reduction of production expression -> seq
+## In state 143, spurious reduction of production binding -> IDENT params EQ expression
+##
+
+Expected `and`.
+
+program: LET IDENT EQ BOOL AND WITH
+##
+## Ends in an error in state: 148.
+##
+## bindings -> binding AND . bindings [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF CONSTR BOOL BANG ]
+##
+## The known suffix of the stack is as follows:
+## binding AND
+##
+
+Expected a binding.
+
+sole_expr: LET IDENT EQ BOOL TYPE
+##
+## Ends in an error in state: 150.
+##
+## expression -> LET bindings . IN expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## LET bindings
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+## In state 81, spurious reduction of production tuple -> op
+## In state 78, spurious reduction of production assign -> tuple
+## In state 135, spurious reduction of production seq -> assign
+## In state 133, spurious reduction of production expression -> seq
+## In state 143, spurious reduction of production binding -> IDENT params EQ expression
+## In state 147, spurious reduction of production bindings -> binding
+##
+
+Expected `in` after the bindings of `let`.
+
+sole_expr: LET IDENT EQ BOOL IN WITH
+##
+## Ends in an error in state: 151.
+##
+## expression -> LET bindings IN . expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## LET bindings IN
+##
+
+Expected an expression.
+
+sole_expr: MATCH BOOL BAR
+##
+## Ends in an error in state: 153.
+##
+## expression -> MATCH expression . WITH BAR arms [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+## expression -> MATCH expression . WITH arms [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## MATCH expression
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+## In state 81, spurious reduction of production tuple -> op
+## In state 78, spurious reduction of production assign -> tuple
+## In state 135, spurious reduction of production seq -> assign
+## In state 133, spurious reduction of production expression -> seq
+##
+
+Expected `with` after the scrutinee of `match`.
+
+sole_expr: MATCH BOOL WITH WITH
+##
+## Ends in an error in state: 154.
+##
+## expression -> MATCH expression WITH . BAR arms [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+## expression -> MATCH expression WITH . arms [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## MATCH expression WITH
+##
+
+Expected a match arm after `with`.
+
+sole_expr: MATCH BOOL WITH LPAREN WITH
+##
+## Ends in an error in state: 156.
+##
+## pattern -> LPAREN . pattern RPAREN [ RPAREN COMMA ARROW ]
+## pattern -> LPAREN . pattern COMMA pat_tail RPAREN [ RPAREN COMMA ARROW ]
+##
+## The known suffix of the stack is as follows:
+## LPAREN
+##
+
+Expected a pattern.
+
+sole_expr: MATCH BOOL WITH CONSTR WITH
+##
+## Ends in an error in state: 159.
+##
+## pattern -> CONSTR . [ RPAREN COMMA ARROW ]
+## pattern -> CONSTR . pattern [ RPAREN COMMA ARROW ]
+##
+## The known suffix of the stack is as follows:
+## CONSTR
+##
+
+Expected a pattern.
+
+sole_expr: MATCH BOOL WITH LPAREN BOOL ARROW
+##
+## Ends in an error in state: 162.
+##
+## pattern -> LPAREN pattern . RPAREN [ RPAREN COMMA ARROW ]
+## pattern -> LPAREN pattern . COMMA pat_tail RPAREN [ RPAREN COMMA ARROW ]
+##
+## The known suffix of the stack is as follows:
+## LPAREN pattern
+##
+
+Expected `)` to close the pattern.
+
+sole_expr: MATCH BOOL WITH LPAREN BOOL COMMA WITH
+##
+## Ends in an error in state: 164.
+##
+## pattern -> LPAREN pattern COMMA . pat_tail RPAREN [ RPAREN COMMA ARROW ]
+##
+## The known suffix of the stack is as follows:
+## LPAREN pattern COMMA
+##
+
+Expected a pattern after `,` in a tuple pattern.
+
+sole_expr: MATCH BOOL WITH LPAREN BOOL COMMA BOOL ARROW
+##
+## Ends in an error in state: 165.
+##
+## pat_tail -> pattern . [ RPAREN ]
+## pat_tail -> pattern . COMMA pat_tail [ RPAREN ]
+##
+## The known suffix of the stack is as follows:
+## pattern
+##
+
+Expected `,`.
+
+sole_expr: MATCH BOOL WITH LPAREN BOOL COMMA BOOL COMMA WITH
+##
+## Ends in an error in state: 166.
+##
+## pat_tail -> pattern COMMA . pat_tail [ RPAREN ]
+##
+## The known suffix of the stack is as follows:
+## pattern COMMA
+##
+
+Expected a pattern.
+
+sole_expr: MATCH BOOL WITH BAR WITH
+##
+## Ends in an error in state: 170.
+##
+## expression -> MATCH expression WITH BAR . arms [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## MATCH expression WITH BAR
+##
+
+Expected a pattern after `|` in a match.
+
+sole_expr: MATCH BOOL WITH BOOL RPAREN
+##
+## Ends in an error in state: 171.
+##
+## arm -> pattern . ARROW expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## pattern
+##
+
+Expected `->` after a match pattern.
+
+sole_expr: MATCH BOOL WITH BOOL ARROW WITH
+##
+## Ends in an error in state: 172.
+##
+## arm -> pattern ARROW . expression [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## pattern ARROW
+##
+
+Expected an expression after `->` in a match arm.
+
+sole_expr: MATCH BOOL WITH BOOL ARROW BOOL BAR WITH
+##
+## Ends in an error in state: 176.
+##
+## arms -> arm BAR . arms [ WITH TYPE THEN SEMI_SEMI RPAREN MINUS MATCH LPAREN LET LBRACE INT IN IF IDENT FUN EOF ELSE CONSTR BOOL BAR BANG AND ]
+##
+## The known suffix of the stack is as follows:
+## arm BAR
+##
+
+Expected a pattern after `|`.
+
+sole_expr: LPAREN BOOL WITH
+##
+## Ends in an error in state: 179.
+##
+## atom -> LPAREN expression . RPAREN [ WITH TYPE THEN STAR SLASH SEMI_SEMI SEMI RPAREN RBRACE PLUS OR_OP NE MOD MINUS MATCH LT LPAREN LET LE LBRACE INT IN IF IDENT GT GE FUN EQ EOF ELSE DOT CONSTR COMMA COLON_EQ BOOL BAR BANG AND_OP AND ]
+##
+## The known suffix of the stack is as follows:
+## LPAREN expression
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+## In state 81, spurious reduction of production tuple -> op
+## In state 78, spurious reduction of production assign -> tuple
+## In state 135, spurious reduction of production seq -> assign
+## In state 133, spurious reduction of production expression -> seq
+##
+
+Expected `)` to close the parenthesis.
+
+program: LET WITH
+##
+## Ends in an error in state: 182.
+##
+## declaration -> LET . bindings [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BANG ]
+## declaration -> LET . REC bindings [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BANG ]
+## expression -> LET . bindings IN expression [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BANG ]
+## expression -> LET . REC bindings IN expression [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BANG ]
+##
+## The known suffix of the stack is as follows:
+## LET
+##
+
+Expected a binding after `let`.
+
+program: LET REC WITH
+##
+## Ends in an error in state: 183.
+##
+## declaration -> LET REC . bindings [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BANG ]
+## expression -> LET REC . bindings IN expression [ TYPE SEMI_SEMI MINUS MATCH LPAREN LET LBRACE INT IF IDENT FUN EOF CONSTR BOOL BANG ]
+##
+## The known suffix of the stack is as follows:
+## LET REC
+##
+
+Expected a binding after `let rec`.
+
+program: BOOL WITH
+##
+## Ends in an error in state: 189.
+##
+## program -> declaration . end_of_decl [ # ]
+##
+## The known suffix of the stack is as follows:
+## declaration
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+## In state 81, spurious reduction of production tuple -> op
+## In state 78, spurious reduction of production assign -> tuple
+## In state 135, spurious reduction of production seq -> assign
+## In state 133, spurious reduction of production expression -> seq
+## In state 188, spurious reduction of production declaration -> expression
+##
+
+Expected another declaration, `;;`, or the end of input.
+
+program: BOOL SEMI_SEMI WITH
+##
+## Ends in an error in state: 190.
+##
+## end_of_decl -> SEMI_SEMI . after_semi [ # ]
+##
+## The known suffix of the stack is as follows:
+## SEMI_SEMI
+##
+
+Expected a declaration or the end of input.
+
+program: BOOL SEMI_SEMI BOOL WITH
+##
+## Ends in an error in state: 192.
+##
+## after_semi -> declaration . end_of_decl [ # ]
+##
+## The known suffix of the stack is as follows:
+## declaration
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+## In state 81, spurious reduction of production tuple -> op
+## In state 78, spurious reduction of production assign -> tuple
+## In state 135, spurious reduction of production seq -> assign
+## In state 133, spurious reduction of production expression -> seq
+## In state 188, spurious reduction of production declaration -> expression
+##
+
+Expected another declaration, `;;`, or the end of input.
+
+program: BOOL FUN IDENT ARROW BOOL WITH
+##
+## Ends in an error in state: 195.
+##
+## end_of_decl -> declaration . end_of_decl [ # ]
+##
+## The known suffix of the stack is as follows:
+## declaration
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+## In state 81, spurious reduction of production tuple -> op
+## In state 78, spurious reduction of production assign -> tuple
+## In state 135, spurious reduction of production seq -> assign
+## In state 133, spurious reduction of production expression -> seq
+## In state 134, spurious reduction of production expression -> FUN idents ARROW expression
+## In state 188, spurious reduction of production declaration -> expression
+##
+
+Expected another declaration, `;;`, or the end of input.
+
+sole_expr: WITH
+##
+## Ends in an error in state: 199.
+##
+## sole_expr' -> . sole_expr [ # ]
+##
+## The known suffix of the stack is as follows:
+##
+##
+
+Expected an expression.
+
+sole_expr: BOOL WITH
+##
+## Ends in an error in state: 201.
+##
+## sole_expr -> expression . EOF [ # ]
+##
+## The known suffix of the stack is as follows:
+## expression
+##
+## WARNING: This example involves spurious reductions.
+## This implies that, although the LR(1) items shown above provide an
+## accurate view of the past (what has been recognized so far), they
+## may provide an INCOMPLETE view of the future (what was expected next).
+## In state 74, spurious reduction of production projection -> field_chain
+## In state 80, spurious reduction of production app -> projection
+## In state 84, spurious reduction of production op -> app
+## In state 81, spurious reduction of production tuple -> op
+## In state 78, spurious reduction of production assign -> tuple
+## In state 135, spurious reduction of production seq -> assign
+## In state 133, spurious reduction of production expression -> seq
+##
+
+Expected the end of input.
+

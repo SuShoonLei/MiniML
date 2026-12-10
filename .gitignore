@@ -6,3 +6,7 @@ _opam/
 *.byte
 *.coverage
 bisect*.out
+editors/vscode/node_modules/
+*.vsix
+.clj-kondo/
+.lsp/

@@ -38,7 +38,7 @@ let rec depth t =
 in
 depth
 |};
-  [%expect {| 'a tree -> int |}]
+  [%expect {| '_a tree -> int |}]
 
 let%expect_test "map" =
   check
@@ -51,7 +51,7 @@ let rec map f xs =
 in
 map
 |};
-  [%expect {| ('a -> 'b) -> 'a list -> 'b list |}]
+  [%expect {| ('_a -> '_b) -> '_a list -> '_b list |}]
 
 let%expect_test "constructors are instantiated at each use" =
   check

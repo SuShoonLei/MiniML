@@ -1,23 +1,45 @@
 (** Load the prelude and run, check, or answer one REPL phrase. *)
 
-type config = { strict : bool; dump_ast : bool; dump_types : bool }
+type backend =
+  | Interpreter
+  | Vm
+      (** Evaluation backend for [run]. [Interpreter] is the AST walker; [Vm] is
+          the bytecode virtual machine. *)
+
+type config = {
+  strict : bool;
+  dump_ast : bool;
+  dump_types : bool;
+  color : Error.color_mode;
+  backend : backend;
+  dump_bytecode : bool;
+  dump_core : bool;
+  opt : bool;
+  max_frames : int;
+}
 (** How a phrase is reported. [strict] turns a missing pattern into an error.
-    [dump_ast] prints the phrase. [dump_types] prints each expression's type. *)
+    [dump_ast] prints the phrase. [dump_types] prints each expression's type.
+    [color] selects ANSI color for diagnostics ([Auto] by default). [backend],
+    [dump_bytecode], [dump_core], and [opt] apply to [run]. [max_frames] caps VM
+    call depth. *)
 
 val default : config
-(** Warnings stay warnings, and nothing is dumped. *)
+(** Warnings stay warnings, interpreter backend, color [Auto]. *)
 
 type request =
   | Run of config * string
   | Check of config * string
   | Repl of config
-      (** One invocation: run a file, check a file, or start the REPL. *)
+  | Lsp
+      (** One invocation: run a file, check a file, start the REPL, or run the
+          language server on stdin/stdout. *)
 
 val usage : string
 (** The text printed for a bad command line. It ends with a newline. *)
 
 val parse_args : string list -> (request, string) result
-(** Read the arguments after the program name. [Error] is [usage]. *)
+(** Read the arguments after the program name. [Error] is [usage]. Accepts
+    [--color=…], [--backend=interpreter|vm], and [--dump-bytecode]. *)
 
 type answer = { status : int; stdout : string; stderr : string; quit : bool }
 (** The text for the two streams, and whether the REPL should stop. [status] is

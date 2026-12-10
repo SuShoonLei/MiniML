@@ -1,8 +1,13 @@
 (library
  (name minml_tests)
- (libraries minml qcheck)
+ (libraries minml minml_lsp qcheck unix)
  (inline_tests
   (deps
-   (glob_files programs/*.mml)))
+   (glob_files programs/*.mml)
+   (source_tree ../docs)
+   ../bin/main.exe
+   (glob_files ../editors/vscode/*.json)
+   (glob_files ../editors/vscode/syntaxes/*.json)
+   (glob_files ../editors/vscode/src/*.js)))
  (preprocess
   (pps ppx_expect)))

@@ -34,9 +34,14 @@ module Ast = struct
         n.value = m.value && same_expr e f
     | EMatch (s, arms), EMatch (s', arms') ->
         same_expr s s' && same_arms arms arms'
+    | ERecord fs, ERecord gs -> same_field_binds fs gs
+    | EField (e, n), EField (f, m) -> same_expr e f && n.value = m.value
+    | EUpdate (e, fs), EUpdate (f, gs) ->
+        same_expr e f && same_field_binds fs gs
+    | ESeq (a, b), ESeq (c, d) -> same_expr a c && same_expr b d
     | ( ( EInt _ | EBool _ | EUnit | EVar _ | EFun _ | EApp _ | ELet _
         | ELet_rec _ | EIf _ | EBinop _ | EUnop _ | ETuple _ | EConstr _
-        | EMatch _ ),
+        | EMatch _ | ERecord _ | EField _ | EUpdate _ | ESeq _ ),
         _ ) ->
         false
 
@@ -44,6 +49,14 @@ module Ast = struct
     match (xs, ys) with
     | [], [] -> true
     | x :: xs, y :: ys -> same_expr x y && same_list xs ys
+    | _, _ -> false
+
+  and same_field_binds xs ys =
+    match (xs, ys) with
+    | [], [] -> true
+    | x :: xs, y :: ys ->
+        x.name.value = y.name.value
+        && same_expr x.expr y.expr && same_field_binds xs ys
     | _, _ -> false
 
   and same_names xs ys =
@@ -91,7 +104,7 @@ module Ast = struct
 end
 
 module Terms = struct
-  type ty = Int | Bool | Unit | Pair of ty * ty | Arrow of ty * ty
+  type ty = Int | Bool | Unit | Pair of ty * ty | Arrow of ty * ty | Ref of ty
 
   let rec to_types = function
     | Int -> Minml.Types.Int
@@ -99,6 +112,7 @@ module Terms = struct
     | Unit -> Minml.Types.Unit
     | Pair (a, b) -> Minml.Types.Tuple [ to_types a; to_types b ]
     | Arrow (a, b) -> Minml.Types.Arrow (to_types a, to_types b)
+    | Ref a -> Minml.Types.Constr ([ to_types a ], "ref")
 
   let rec gen_ty fuel =
     let open QCheck.Gen in
@@ -117,6 +131,7 @@ module Terms = struct
               (fun a b -> Arrow (a, b))
               (gen_ty (fuel - 1))
               (gen_ty (fuel - 1)) );
+          (1, map (fun a -> Ref a) (gen_ty (fuel - 1)));
         ]
 
   let rec vars_of env ty acc =
@@ -142,6 +157,7 @@ module Terms = struct
           map
             (fun body -> "(fun " ^ name ^ " -> " ^ body ^ ")")
             (gen_term ((name, a) :: env) b 0)
+      | Ref a -> map (fun x -> "(ref " ^ x ^ ")") (gen_term env a 0)
     in
     let from_env =
       match vars_of env ty [] with [] -> [] | names -> [ oneof_list names ]
@@ -163,6 +179,11 @@ module Terms = struct
         gen_term env (Arrow (Int, ty)) (fuel - 1) >>= fun func ->
         gen_term env Int (fuel - 1) >|= fun arg -> "(" ^ func ^ " " ^ arg ^ ")"
       in
+      let gen_seq =
+        gen_term env Unit (fuel - 1) >>= fun left ->
+        gen_term env ty (fuel - 1) >|= fun right ->
+        "(" ^ left ^ "; " ^ right ^ ")"
+      in
       let specific =
         match ty with
         | Int ->
@@ -175,6 +196,7 @@ module Terms = struct
                 (fun x y -> "(" ^ x ^ " - " ^ y ^ ")")
                 (gen_term env Int (fuel - 1))
                 (gen_term env Int (fuel - 1));
+              map (fun r -> "(!" ^ r ^ ")") (gen_term env (Ref Int) (fuel - 1));
             ]
         | Bool ->
             [
@@ -187,9 +209,19 @@ module Terms = struct
                 (gen_term env Int (fuel - 1))
                 (gen_term env Int (fuel - 1));
             ]
-        | Unit | Pair _ | Arrow _ -> []
+        | Unit ->
+            [
+              map2
+                (fun r v -> "(" ^ r ^ " := " ^ v ^ ")")
+                (gen_term env (Ref Int) (fuel - 1))
+                (gen_term env Int (fuel - 1));
+            ]
+        | Ref a ->
+            [ map (fun x -> "(ref " ^ x ^ ")") (gen_term env a (fuel - 1)) ]
+        | Pair _ | Arrow _ -> []
       in
-      oneof ((atom :: from_env) @ [ gen_if; gen_let; gen_app ] @ specific)
+      oneof
+        ((atom :: from_env) @ [ gen_if; gen_let; gen_app; gen_seq ] @ specific)
 
   let gen =
     let open QCheck.Gen in
@@ -218,7 +250,9 @@ let rec inhabits ty value =
   | Minml.Types.Tuple ts, Minml.Eval.VTuple vs -> inhabit_list ts vs
   | Minml.Types.Arrow _, (Minml.Eval.VFun _ | Minml.Eval.VPrim _) -> true
   | Minml.Types.Var _, _ -> true
-  | Minml.Types.Constr _, Minml.Eval.VConstr _ -> true
+  | Minml.Types.Constr ([ inner ], "ref"), Minml.Eval.VRef cell ->
+      inhabits inner !cell
+  | Minml.Types.Constr _, (Minml.Eval.VConstr _ | Minml.Eval.VRecord _) -> true
   | _, _ -> false
 
 and inhabit_list ts vs =

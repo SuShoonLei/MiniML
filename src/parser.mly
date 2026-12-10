@@ -49,7 +49,8 @@
    conflict. Declarations that resolved nothing have been left out. *)
 
 (* After one match arm, [|] can end that list or add another arm.
-   Shifting [|] gives the arm to the nearest match. *)
+   Shifting [|] gives the arm to the nearest match. Sequence [;] lives inside
+   [expression], so [A -> a; b | B -> c] keeps [a; b] in one arm. *)
 %nonassoc MATCH_END
 %nonassoc BAR
 
@@ -81,8 +82,8 @@
 %nonassoc TYPE_ATOM
 %right ARROW
 
-(* These tokens are the arguments an application shifts. *)
-%nonassoc IDENT CONSTR INT BOOL LPAREN
+(* These tokens are the arguments an application shifts. [BANG] starts [!e]. *)
+%nonassoc IDENT CONSTR INT BOOL LPAREN LBRACE BANG
 
 %token <int> INT
 %token <bool> BOOL
@@ -91,8 +92,8 @@
 %token MOD PLUS MINUS STAR SLASH
 %token EQ NE LT LE GT GE
 %token AND_OP OR_OP
-%token ARROW COMMA SEMI_SEMI
-%token LPAREN RPAREN BAR UNDERSCORE EOF
+%token ARROW COMMA SEMI SEMI_SEMI DOT COLON COLON_EQ BANG
+%token LBRACE RBRACE LPAREN RPAREN BAR UNDERSCORE EOF
 
 %start <Syntax.program> program
 %start <Syntax.expr> sole_expr
@@ -115,18 +116,28 @@ after_semi:
 declaration:
   | LET bindings { at $startpos $endpos (DLet $2) }
   | LET REC bindings { at $startpos $endpos (DLet_rec $3) }
-  | TYPE type_params IDENT EQ constructors
-      {
-        at $startpos $endpos
-          (DType
-             {
-               loc = loc $startpos $endpos;
-               params = $2;
-               name = ident_at $startpos($3) $endpos($3) $3;
-               constructors = $5;
-             })
-      }
+  | TYPE type_def type_defs_and
+      { at $startpos $endpos (DType ($2 :: $3)) }
   | expression { at $startpos $endpos (DExpr $1) }
+
+type_def:
+  | type_params IDENT EQ type_body
+      {
+        {
+          loc = loc $startpos $endpos;
+          params = $1;
+          name = ident_at $startpos($2) $endpos($2) $2;
+          body = $4;
+        }
+      }
+
+type_defs_and:
+  | { [] }
+  | AND type_def type_defs_and { $2 :: $3 }
+
+type_body:
+  | constructors { Variant $1 }
+  | LBRACE field_decls RBRACE { Record $2 }
 
 type_params:
   | { [] }
@@ -152,6 +163,21 @@ constructor:
       {
         let name = ident_at $startpos($1) $endpos($1) $1 in
         { loc = loc $startpos $endpos; name; args = $3 }
+      }
+
+field_decls:
+  | field_decl { [ $1 ] }
+  | field_decl SEMI { [ $1 ] }
+  | field_decl SEMI field_decls { $1 :: $3 }
+
+field_decl:
+  | IDENT COLON typ
+      {
+        {
+          loc = loc $startpos $endpos;
+          name = ident_at $startpos($1) $endpos($1) $1;
+          ty = $3;
+        }
       }
 
 (* A star in [of] separates arguments. Each argument may be an arrow.
@@ -219,6 +245,24 @@ expression:
       { at $startpos $endpos (EMatch ($2, $5)) }
   | MATCH expression WITH arms
       { at $startpos $endpos (EMatch ($2, $4)) }
+  | seq { $1 }
+
+(* [seq] and [assign] sit above [tuple]. Record field RHS uses [assign], so
+   [{ x = 1; y = 2 }] cannot swallow [1; y] as a sequence. *)
+(* The left side stays below [;] ([assign]); the right side is a full
+   [expression], so [1; match e with ...] and [a; b; c] both work, and a match
+   arm body can include [;]. *)
+seq:
+  | assign SEMI expression { at $startpos $endpos (ESeq ($1, $3)) }
+  | assign { $1 }
+
+assign:
+  | tuple COLON_EQ assign
+      {
+        mk_binop $startpos $endpos $1
+          (binop $startpos($2) $endpos($2) Assign)
+          $3
+      }
   | tuple { $1 }
 
 arms:
@@ -269,8 +313,26 @@ op:
   | app %prec BELOW_APP { $1 }
 
 app:
+  | projection { $1 }
+  | app projection { mk_app $startpos $endpos $1 $2 }
+
+(* Field access and [!] bind tighter than application: [f p.x] is [f (p.x)],
+   [f !r] is [f (!r)]. [!] wraps a field chain, so [!r.x] is [!(r.x)]. *)
+projection:
+  | BANG projection
+      {
+        at $startpos $endpos
+          (EUnop (at $startpos($1) $endpos($1) Deref, $2))
+      }
+  | field_chain { $1 }
+
+field_chain:
   | atom { $1 }
-  | app atom { mk_app $startpos $endpos $1 $2 }
+  | field_chain DOT IDENT
+      {
+        let name = ident_at $startpos($3) $endpos($3) $3 in
+        at $startpos $endpos (EField ($1, name))
+      }
 
 atom:
   | INT { at $startpos $endpos (EInt $1) }
@@ -283,6 +345,27 @@ atom:
       }
   | LPAREN RPAREN { at $startpos $endpos EUnit }
   | LPAREN expression RPAREN { { $2 with loc = loc $startpos $endpos } }
+  | LBRACE field_binds RBRACE { at $startpos $endpos (ERecord $2) }
+  (* Base is [projection], not a full expression, so [{ x = 1; y = 2 }] is
+     not read as a comparison [x = 1] waiting for [with]. Parenthesize a
+     compound base: [{ (f x) with y = 2 }]. *)
+  | LBRACE projection WITH field_binds RBRACE
+      { at $startpos $endpos (EUpdate ($2, $4)) }
+
+field_binds:
+  | field_bind { [ $1 ] }
+  | field_bind SEMI { [ $1 ] }
+  | field_bind SEMI field_binds { $1 :: $3 }
+
+field_bind:
+  | IDENT EQ assign
+      {
+        {
+          loc = loc $startpos $endpos;
+          name = ident_at $startpos($1) $endpos($1) $1;
+          expr = $3;
+        }
+      }
 
 pattern:
   | UNDERSCORE { at $startpos $endpos PWildcard }

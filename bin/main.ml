@@ -1,14 +1,40 @@
-(** [minml run], [minml check], and [minml repl]. *)
+(** [minml run], [minml check], and [minml repl]. Interactive REPLs use
+    linenoise for editing and ~/.minml_history; pipes keep plain [input_line].
+*)
+
+let history_path =
+  match Sys.getenv_opt "HOME" with
+  | Some home -> Filename.concat home ".minml_history"
+  | None -> ".minml_history"
+
+let interactive = Unix.isatty Unix.stdin
+
+let setup_linenoise () =
+  ignore (LNoise.history_set ~max_length:1000);
+  ignore (LNoise.history_load ~filename:history_path)
+
+let read_line prompt =
+  if interactive then (
+    match LNoise.linenoise prompt with
+    | None -> None
+    | Some line ->
+        ignore (LNoise.history_add line);
+        ignore (LNoise.history_save ~filename:history_path);
+        Some line)
+  else (
+    print_string prompt;
+    flush stdout;
+    match input_line stdin with
+    | line -> Some line
+    | exception End_of_file -> None)
 
 let read_chunk () =
   let buf = Buffer.create 128 in
   let rec loop continued =
-    print_string (if continued then "... " else "minml> ");
-    flush stdout;
-    match input_line stdin with
-    | exception End_of_file ->
-        if Buffer.length buf = 0 then None else Some (Buffer.contents buf)
-    | line ->
+    let prompt = if continued then "... " else "minml> " in
+    match read_line prompt with
+    | None -> if Buffer.length buf = 0 then None else Some (Buffer.contents buf)
+    | Some line ->
         if (not continued) && Minml.Session.immediate line then Some line
         else (
           Buffer.add_string buf line;
@@ -51,6 +77,11 @@ let () =
         | Error err ->
             prerr_string (Minml.Error.render ~source:Minml.Prelude.source err);
             1
-        | Ok state -> repl cfg state)
+        | Ok state ->
+            if interactive then setup_linenoise ();
+            repl cfg state)
+    | Ok Minml.Session.Lsp ->
+        Minml_lsp.Server.run ();
+        0
   in
   exit status

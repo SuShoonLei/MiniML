@@ -166,7 +166,7 @@ let rec map f xs =
 in
 map
 |};
-  [%expect {| ('a -> 'b) -> 'a list -> 'b list |}]
+  [%expect {| ('_a -> '_b) -> '_a list -> '_b list |}]
 
 let render mode source =
   match Minml.Parse.expr ~filename:"test.mml" source with

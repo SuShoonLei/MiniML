@@ -1,0 +1,68 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "MiniML",
+  "scopeName": "source.miniml",
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#string" },
+    { "include": "#keyword" },
+    { "include": "#boolean" },
+    { "include": "#type-variable" },
+    { "include": "#constructor" },
+    { "include": "#number" },
+    { "include": "#operator" }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.block.miniml",
+      "begin": "\\(\\*",
+      "end": "\\*\\)",
+      "patterns": [{ "include": "#comment" }]
+    },
+    "string": {
+      "comment": "MiniML has no string literals yet; highlighted so editors stay calm if they are added.",
+      "name": "string.quoted.double.miniml",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        { "name": "constant.character.escape.miniml", "match": "\\\\." }
+      ]
+    },
+    "keyword": {
+      "patterns": [
+        {
+          "name": "keyword.control.miniml",
+          "match": "\\b(if|then|else|match|with)\\b"
+        },
+        {
+          "name": "keyword.other.miniml",
+          "match": "\\b(let|rec|in|fun|type|of|and)\\b"
+        },
+        {
+          "name": "keyword.operator.word.miniml",
+          "match": "\\bmod\\b"
+        }
+      ]
+    },
+    "boolean": {
+      "name": "constant.language.boolean.miniml",
+      "match": "\\b(true|false)\\b"
+    },
+    "type-variable": {
+      "name": "variable.other.type.miniml",
+      "match": "'[a-z][A-Za-z0-9_]*"
+    },
+    "constructor": {
+      "name": "entity.name.type.constructor.miniml",
+      "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+    },
+    "number": {
+      "name": "constant.numeric.integer.miniml",
+      "match": "\\b[0-9]+\\b"
+    },
+    "operator": {
+      "name": "keyword.operator.miniml",
+      "match": ":=|->|&&|\\|\\||<>|<=|>=|;;|[-+*/=<>!|.:,;]"
+    }
+  }
+}
