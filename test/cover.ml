@@ -5,6 +5,8 @@ let kind (err : Minml.Error.t) =
   match err.payload with
   | Minml.Error.Division_by_zero -> "div0"
   | Minml.Error.Match_failure -> "match"
+  | Minml.Error.Stack_overflow -> "stackoverflow"
+  | Minml.Error.Index_out_of_bounds -> "oob"
   | Minml.Error.Applied_non_function -> "apply"
   | Minml.Error.Bad_constructor_arity -> "arity"
   | Minml.Error.Bad_primitive -> "prim"
@@ -14,6 +16,12 @@ let kind (err : Minml.Error.t) =
   | Minml.Error.Unbound _ -> "unbound"
   | Minml.Error.Unexpected_token tok -> "token " ^ tok
   | Minml.Error.Unexpected_end -> "end"
+  | Minml.Error.Syntax_message msg ->
+      let n = String.length msg in
+      let msg =
+        if n > 0 && msg.[n - 1] = '\n' then String.sub msg 0 (n - 1) else msg
+      in
+      "syntax " ^ msg
   | Minml.Error.Invalid_character _ -> "char"
   | Minml.Error.Invalid_integer _ -> "integer"
   | Minml.Error.Unterminated_comment -> "comment"
@@ -150,17 +158,17 @@ let%expect_test "unexpected tokens" =
   bad "(* unclosed";
   [%expect
     {|
-    1 + let token let
-    1 + fun token fun
-    1 + match token match
-    (type) token type
-    (and) token and
-    (<>) token <>
-    (<=) token <=
-    (>=) token >=
-    (;;) token ;;
-    (mod) token mod
-    let true = 1 token true
+    1 + let syntax Expected an expression.
+    1 + fun syntax Expected an expression.
+    1 + match syntax Expected an expression.
+    (type) syntax Expected an expression after `(`.
+    (and) syntax Expected an expression after `(`.
+    (<>) syntax Expected an expression after `(`.
+    (<=) syntax Expected an expression after `(`.
+    (>=) syntax Expected an expression after `(`.
+    (;;) syntax Expected an expression after `(`.
+    (mod) syntax Expected an expression after `(`.
+    let true = 1 syntax Expected a binding after `let`.
     999999999999999999999 integer
     (* unclosed comment
     |}]
@@ -196,24 +204,33 @@ let%expect_test "printer covers the other operators" =
     type ('a, 'b) pair = Pair of 'a * 'b | Empty
     |}]
 
+let color_name = function
+  | Minml.Error.Auto -> "auto"
+  | Minml.Error.Always -> "always"
+  | Minml.Error.Never -> "never"
+
 let%expect_test "session flags, missing files, and repl mistakes" =
   let args label argv =
     match Minml.Session.parse_args argv with
     | Error _ -> line label "usage"
     | Ok (Minml.Session.Run (cfg, path)) ->
-        Printf.printf "%s run %s %b %b %b\n" label path cfg.strict cfg.dump_ast
-          cfg.dump_types
+        Printf.printf "%s run %s %b %b %b %s\n" label path cfg.strict
+          cfg.dump_ast cfg.dump_types (color_name cfg.color)
     | Ok (Minml.Session.Check (cfg, path)) ->
-        Printf.printf "%s check %s %b %b %b\n" label path cfg.strict
-          cfg.dump_ast cfg.dump_types
+        Printf.printf "%s check %s %b %b %b %s\n" label path cfg.strict
+          cfg.dump_ast cfg.dump_types (color_name cfg.color)
     | Ok (Minml.Session.Repl cfg) ->
-        Printf.printf "%s repl %b %b %b\n" label cfg.strict cfg.dump_ast
-          cfg.dump_types
+        Printf.printf "%s repl %b %b %b %s\n" label cfg.strict cfg.dump_ast
+          cfg.dump_types (color_name cfg.color)
+    | Ok Minml.Session.Lsp -> line label "lsp"
   in
   args "flags" [ "run"; "--strict"; "--dump-ast"; "--dump-types"; "file.mml" ];
   args "check" [ "--dump-types"; "check"; "file.mml" ];
   args "repl" [ "repl"; "--dump-ast" ];
+  args "color" [ "check"; "--color=always"; "file.mml" ];
+  args "color2" [ "check"; "--color"; "never"; "file.mml" ];
   args "bad" [ "--nope" ];
+  args "bad-color" [ "check"; "--color=rainbow"; "file.mml" ];
   args "short" [ "run" ];
   let missing =
     Minml.Session.run_file Minml.Session.default "no-such-file.mml"
@@ -236,10 +253,13 @@ let%expect_test "session flags, missing files, and repl mistakes" =
       say ":env");
   [%expect
     {|
-    flags run file.mml true true true
-    check check file.mml false false true
-    repl repl false true false
+    flags run file.mml true true true auto
+    check check file.mml false false true auto
+    repl repl false true false auto
+    color check file.mml false false false always
+    color2 check file.mml false false false never
     bad usage
+    bad-color usage
     short usage
     run-missing missing
     check-missing missing

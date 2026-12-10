@@ -48,9 +48,13 @@ let rec in fun if then else match with type of true false and
 # GRAMMAR (informal EBNF)
 program  ::= decl*
 decl     ::= "let" ["rec"] binding ("and" binding)*
-           | "type" tyvars? ident "=" constr ("|" constr)*
+           | "type" typedef ("and" typedef)*
            | expr
+typedef  ::= tyvars? ident "=" type_body
+type_body ::= constr ("|" constr)*
+            | "{" field_decl (";" field_decl)* ";"? "}"
 constr   ::= Ident ["of" type ("*" type)*]
+field_decl ::= ident ":" type
 binding  ::= ident param* "=" expr
 expr     ::= "let" ["rec"] binding ("and" binding)* "in" expr
            | "fun" param+ "->" expr
@@ -64,20 +68,30 @@ and_expr ::= cmp_expr ("&&" cmp_expr)*
 cmp_expr ::= add_expr (("="|"<>"|"<"|"<="|">"|">=") add_expr)?
 add_expr ::= mul_expr (("+"|"-") mul_expr)*
 mul_expr ::= app_expr (("*"|"/"|"mod") app_expr)*
-app_expr ::= atom atom*
+app_expr ::= projection projection*
+projection ::= "!" projection | atom ("." ident)*
 atom     ::= int | bool | ident | Ident | "(" expr ")" | "(" ")"
+           | "{" field_bind (";" field_bind)* ";"? "}"
+           | "{" projection "with" field_bind (";" field_bind)* ";"? "}"
+field_bind ::= ident "=" assign_expr
+(* assign_expr is below `;`; sequence and := sit in expr above tuples. *)
 pattern  ::= "_" | ident | int | bool | Ident [pattern]
            | "(" pattern ("," pattern)* ")"
 type     ::= tuple_type ["->" type]
 tuple_type ::= type_atom ("*" type_atom)*
 type_atom::= "int" | "bool" | "unit" | tyvar | type_atom ident | "(" type ")"
 
-Precedence, highest to lowest: application; * / mod; + -; comparisons; &&; ||;
-comma; if/fun/let/match. Application and arithmetic are left associative.
-"->" in types is right associative. Support unary minus (-1, -x).
-A nested match arm binds to the NEAREST enclosing match; parentheses override.
-Comments (* ... *) can be nested. Identifiers: lowercase-start = values,
-Uppercase-start = constructors, 'a = type variables.
+Precedence, highest to lowest: field access and `!`; application; * / mod; + -;
+comparisons; &&; ||; comma; `:=`; if/fun/let/match; sequence `;`. Application
+and arithmetic are left associative. Field access is left associative (`p.x.y`).
+`:=` and `;` are right associative. "->" in types is right associative. Support
+unary minus (-1, -x). A nested match arm binds to the NEAREST enclosing match;
+parentheses override. Comments (* ... *) can be nested. Identifiers:
+lowercase-start = values, Uppercase-start = constructors, 'a = type variables.
+Field names are globally unique (like constructors). `;;` is its own token,
+distinct from `;`. Record patterns and mutable fields are not supported.
+Built-in type `ref` (arity 1) cannot be redefined. Value restriction: non-value
+`let` bindings are not generalized (print leftover vars as `'_a`).
 
 # TYPE SYSTEM
 Built-in types: int, bool, unit, a -> b, a * b. User types are parametric and

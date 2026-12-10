@@ -17,6 +17,7 @@ let binop = function
   | Mul -> "*"
   | Div -> "/"
   | Mod -> "mod"
+  | Assign -> ":="
 
 let rec pattern p = pattern_desc p.value
 
@@ -54,7 +55,10 @@ and expr_desc = function
       "(if " ^ expr cond ^ " then " ^ expr yes ^ " else " ^ expr no ^ ")"
   | EBinop (left, op, right) ->
       "(" ^ expr left ^ " " ^ binop op.value ^ " " ^ expr right ^ ")"
-  | EUnop (_, arg) -> "(-" ^ expr arg ^ ")"
+  | EUnop (op, arg) -> (
+      match op.value with
+      | Neg -> "(-" ^ expr arg ^ ")"
+      | Deref -> "(!" ^ expr arg ^ ")")
   | ETuple es -> "(" ^ String.concat ", " (List.map expr es) ^ ")"
   | EConstr (name, None) -> name.value
   | EConstr (name, Some arg) -> "(" ^ name.value ^ " " ^ expr arg ^ ")"
@@ -62,6 +66,16 @@ and expr_desc = function
       "(match " ^ expr scrut ^ " with "
       ^ String.concat " " (List.map arm arms)
       ^ ")"
+  | ERecord fields -> "{ " ^ field_binds fields ^ " }"
+  | EField (e, name) -> "(" ^ expr e ^ "." ^ name.value ^ ")"
+  | EUpdate (e, fields) -> "{ " ^ expr e ^ " with " ^ field_binds fields ^ " }"
+  | ESeq (left, right) -> "(" ^ expr left ^ "; " ^ expr right ^ ")"
+
+and field_binds fields =
+  String.concat "; "
+    (List.map
+       (fun (f : field_bind) -> f.name.value ^ " = " ^ expr f.expr)
+       fields)
 
 and arm a = "| " ^ pattern a.pattern ^ " -> " ^ expr a.body
 and idents ps = String.concat " " (List.map (fun p -> p.value) ps)
@@ -114,15 +128,29 @@ let constructor c =
       c.name.value ^ " of "
       ^ String.concat " * " (List.map constructor_arg args)
 
+let field_decl (f : field_decl) = f.name.value ^ " : " ^ ty f.ty
+
+let type_body = function
+  | Variant ctors -> String.concat " | " (List.map constructor ctors)
+  | Record fields ->
+      "{ " ^ String.concat "; " (List.map field_decl fields) ^ " }"
+
 let type_decl d =
-  "type " ^ type_params d.params ^ d.name.value ^ " = "
-  ^ String.concat " | " (List.map constructor d.constructors)
+  "type " ^ type_params d.params ^ d.name.value ^ " = " ^ type_body d.body
+
+let type_def d = type_params d.params ^ d.name.value ^ " = " ^ type_body d.body
+
+let type_group = function
+  | [] -> ""
+  | first :: rest ->
+      "type " ^ type_def first
+      ^ String.concat "" (List.map (fun d -> "\nand " ^ type_def d) rest)
 
 let decl d =
   match d.value with
   | DLet bindings -> "let " ^ bindings_text bindings
   | DLet_rec bindings -> "let rec " ^ bindings_text bindings
-  | DType d -> type_decl d
+  | DType decls -> type_group decls
   | DExpr e -> expr e
 
 let program decls = String.concat "\n" (List.map decl decls)
@@ -136,11 +164,27 @@ let rec value v =
   | Eval.VTuple vs -> "(" ^ String.concat ", " (List.map value vs) ^ ")"
   | Eval.VConstr (name, None) -> name
   | Eval.VConstr (name, Some arg) -> name ^ " " ^ constr_arg arg
+  | Eval.VRecord fields ->
+      "{ "
+      ^ String.concat "; "
+          (List.map (fun (name, v) -> name ^ " = " ^ value v) fields)
+      ^ " }"
+  | Eval.VRef cell -> "ref " ^ ref_arg !cell
   | Eval.VFun _ | Eval.VPrim _ -> "<fun>"
 
 and constr_arg arg =
   match arg with
   | Eval.VTuple _ -> value arg
   | Eval.VConstr (_, Some _) -> "(" ^ value arg ^ ")"
+  | Eval.VRecord _ -> "(" ^ value arg ^ ")"
+  | Eval.VRef _ -> "(" ^ value arg ^ ")"
   | Eval.VFun _ | Eval.VPrim _ -> "(<fun>)"
+  | _ -> value arg
+
+and ref_arg arg =
+  match arg with
+  | Eval.VTuple _
+  | Eval.VConstr (_, Some _)
+  | Eval.VRecord _ | Eval.VRef _ | Eval.VFun _ | Eval.VPrim _ ->
+      "(" ^ value arg ^ ")"
   | _ -> value arg

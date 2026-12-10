@@ -11,23 +11,30 @@
 
 (library
  (name minml)
- (libraries menhirLib)
+ (libraries menhirLib unix)
  (instrumentation
   (backend bisect_ppx))
  (modules
+  bytecode
+  compile
+  core
   error
   eval
   exhaustive
   infer
   lexer
+  lower
+  optimize
   parse
   parser
+  parser_messages
   prelude
   pretty
   session
   syntax
   types
-  unify))
+  unify
+  vm))
 
 (ocamllex
  (modules lexer))
@@ -35,3 +42,32 @@
 (menhir
  (modules parser)
  (flags --table))
+
+;; Compile hand-written messages into [Parser_messages.message].
+
+(rule
+ (targets parser_messages.ml)
+ (deps parser.mly parser.messages)
+ (action
+  (with-stdout-to
+   parser_messages.ml
+   (run menhir parser.mly --table --compile-errors parser.messages))))
+
+;; Fail [dune runtest] when parser.messages is stale relative to the grammar.
+
+(rule
+ (alias runtest)
+ (deps parser.mly parser.messages)
+ (action
+  (progn
+   (with-stdout-to
+    parser.messages.generated
+    (run menhir parser.mly --table --list-errors))
+   (run
+    menhir
+    parser.mly
+    --table
+    --compare-errors
+    parser.messages.generated
+    --compare-errors
+    parser.messages))))

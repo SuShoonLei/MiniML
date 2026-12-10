@@ -1,0 +1,3 @@
+; Editor integrations are not OCaml; keep dune out of node_modules etc.
+
+(data_only_dirs vscode)

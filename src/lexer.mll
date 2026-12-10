@@ -36,7 +36,14 @@
     | Or_op
     | Arrow
     | Comma
+    | Semi
     | Semi_semi
+    | Dot
+    | Colon
+    | Colon_eq
+    | Bang
+    | Lbrace
+    | Rbrace
     | Lparen
     | Rparen
     | Bar
@@ -49,9 +56,11 @@
     loc : Syntax.location;
   }
 
-  (** The next step of a scan: one token, or a fatal lexical error. *)
+  (** The next step of a scan: one token, a skippable lexical error, or a fatal
+      lexical error. *)
   type step =
     | Next of token
+    | Skip of Error.t
     | Stop of Error.t
 
   let classify = function
@@ -143,7 +152,12 @@ rule token source = parse
   | "<=" { emit source lexbuf Le }
   | ">=" { emit source lexbuf Ge }
   | "->" { emit source lexbuf Arrow }
+  | ":=" { emit source lexbuf Colon_eq }
   | ";;" { emit source lexbuf Semi_semi }
+  | ';' { emit source lexbuf Semi }
+  | '.' { emit source lexbuf Dot }
+  | '!' { emit source lexbuf Bang }
+  | ':' { emit source lexbuf Colon }
   | '+' { emit source lexbuf Plus }
   | '-' { emit source lexbuf Minus }
   | '*' { emit source lexbuf Star }
@@ -152,6 +166,8 @@ rule token source = parse
   | '<' { emit source lexbuf Lt }
   | '>' { emit source lexbuf Gt }
   | ',' { emit source lexbuf Comma }
+  | '{' { emit source lexbuf Lbrace }
+  | '}' { emit source lexbuf Rbrace }
   | '(' { emit source lexbuf Lparen }
   | ')' { emit source lexbuf Rparen }
   | '|' { emit source lexbuf Bar }
@@ -160,7 +176,7 @@ rule token source = parse
     | ['\xE0'-'\xEF'] cont cont
     | ['\xF0'-'\xF4'] cont cont cont
     | _ )
-      { Stop (make (Invalid_character (lexeme lexbuf)) (here source lexbuf)) }
+      { Skip (make (Invalid_character (lexeme lexbuf)) (here source lexbuf)) }
   | eof { emit source lexbuf Eof }
 
 and comment source depth start_p = parse
@@ -190,16 +206,50 @@ and comment source depth start_p = parse
       end_col = 1;
     }
 
+  let run_scan ~filename source ~recover errors =
+    let lexbuf = from_string source in
+    let pos = lexbuf.lex_curr_p in
+    lexbuf.lex_curr_p <- { pos with pos_fname = filename };
+    let rec loop acc =
+      match token source lexbuf with
+      | Stop err -> Result.Error err
+      | Skip err ->
+          if recover then (
+            errors := err :: !errors;
+            loop acc)
+          else Result.Error err
+      | Next ({ desc = Eof; _ } as tok) -> Result.Ok (List.rev (tok :: acc))
+      | Next tok -> loop (tok :: acc)
+    in
+    loop []
+
   let lex ~filename source =
     protect (origin filename) (fun () ->
-        let lexbuf = from_string source in
-        let pos = lexbuf.lex_curr_p in
-        lexbuf.lex_curr_p <- { pos with pos_fname = filename };
-        let rec loop acc =
-          match token source lexbuf with
-          | Stop err -> Result.Error err
-          | Next ({ desc = Eof; _ } as tok) -> Result.Ok (List.rev (tok :: acc))
-          | Next tok -> loop (tok :: acc)
+        run_scan ~filename source ~recover:false (ref []))
+
+  (** Like [lex], but an illegal character is recorded and skipped so scanning
+      continues. Other lexical errors still stop the scan and are included in
+      the returned error list. *)
+  let lex_recovering ~filename source =
+    let errors = ref [] in
+    match
+      protect (origin filename) (fun () ->
+          run_scan ~filename source ~recover:true errors)
+    with
+    | Result.Ok tokens -> (tokens, List.rev !errors)
+    | Result.Error err ->
+        let eof =
+          {
+            desc = Eof;
+            loc =
+              {
+                Syntax.file = filename;
+                start_line = err.loc.end_line;
+                start_col = err.loc.end_col;
+                end_line = err.loc.end_line;
+                end_col = err.loc.end_col;
+              };
+          }
         in
-        loop [])
+        ([ eof ], List.rev (err :: !errors))
 }

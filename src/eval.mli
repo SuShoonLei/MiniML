@@ -21,6 +21,8 @@ type value =
   | VUnit
   | VTuple of value list
   | VConstr of string * value option
+  | VRecord of (string * value) list
+  | VRef of value ref
   | VFun of env * string list * Syntax.expr
   | VPrim of prim
 
