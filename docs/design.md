@@ -36,9 +36,9 @@ as a boundary.
 
 **Levels, checked against an oracle.** Generalization uses levels because
 scanning the whole environment at every `let` is the slower and easier to
-get wrong of the two. The tests still run both. `test/infer.ml` generates
-terms and requires the oracle and the level algorithm to infer the same
-type. That is the check I trust for the implementation, not a comment that
+get wrong of the two. The tests still run both. `test/infer.ml` runs a fixed
+list of hand-written programs (it does not generate terms) and requires the
+oracle and the level algorithm to infer the same type. That is the check I trust for the implementation, not a comment that
 says the two are equivalent.
 
 **One usefulness procedure, one witness.** Exhaustiveness is Maranget's
