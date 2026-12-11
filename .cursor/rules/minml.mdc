@@ -6,11 +6,17 @@ alwaysApply: true
 # PROJECT
 MiniML is a small statically typed functional language (ML family, like OCaml)
 implemented in OCaml 5.x with dune 3.x. Pipeline:
-source -> Lexer -> Parser -> AST -> Type checker -> Pattern checker -> Evaluator -> Output
-Features: Hindley-Milner inference with let-polymorphism, user-defined algebraic
-data types, pattern matching with exhaustiveness/redundancy checks, REPL, CLI,
-good error messages. It is NOT a production language: no native code, no OCaml
-interop, no module system.
+source -> Lexer -> Parser (with recovery) -> AST -> Type checker -> Pattern checker
+  -> Evaluator (default) | [--opt: Core -> Optimizer -> AST] -> Compiler -> VM
+  -> Output
+A language server (`lsp`) reuses the front end. There is no decision-tree stage.
+Features: Hindley-Milner inference with let-polymorphism and the value
+restriction, user-defined algebraic data types (parametric, recursive, mutually
+recursive), records, references, pattern matching with exhaustiveness/redundancy
+checks, REPL, CLI, per-state syntax errors with recovery, colored diagnostics,
+an optimizer, a bytecode VM, an LSP server, and a VS Code extension.
+It is NOT a production language: no native code, no OCaml interop, no module
+system.
 
 # WORKING RULES
 1. Do ONE phase at a time. Never build features from a later phase.
@@ -27,85 +33,125 @@ interop, no module system.
 12. When a phase ends, tell me: what to run, expected output, what is done.
 
 # STACK
-OCaml 5.x, dune, menhir, ocamllex, ppx_expect, ppx_deriving, qcheck.
+OCaml 5.x (5.4.1 used), dune (>= 3.17), menhir, ocamllex, ppx_expect, qcheck,
+linenoise (REPL line editing), yojson (LSP). bisect_ppx for coverage needs a
+local patch on OCaml 5.4 (see README). ppx_deriving is not used.
 Source files use extension .mml, UTF-8, \n or \r\n line endings.
 
 # REPO LAYOUT
 minml/
   dune-project
-  bin/main.ml        CLI and REPL entry
+  bin/main.ml        CLI and REPL entry (the executable is bin/main.exe)
+  bin/bench.ml       benchmark generator (writes docs/benchmarks.md)
   src/ (library "minml")
-    syntax.ml  lexer.mll  parser.mly  parse.ml  types.ml  unify.ml
-    infer.ml  exhaustive.ml  eval.ml  error.ml  pretty.ml  prelude.mml
-  test/
+    syntax.ml  lexer.mll  parser.mly  parser.messages  parse.ml
+    types.ml  unify.ml  infer.ml  exhaustive.ml  eval.ml  error.ml  pretty.ml
+    core.ml  lower.ml  optimize.ml  bytecode.ml  compile.ml  vm.ml
+    session.ml  prelude.mml
+  lsp/               library "minml_lsp": pos.ml  rpc.ml  server.ml
+  editors/vscode/    VS Code extension (not built by dune)
+  examples/          programs used in the README
+  test/              ppx_expect snapshots, QCheck properties, fuzzers
+  test/programs/     integration programs (lists, sort, eval, queens)
+  docs/              language, architecture, design, bugs, traceability, benchmarks
 The library must expose Parse.program, Infer.program, Eval.program so each
 stage can be used and tested separately.
 
 # LANGUAGE KEYWORDS
 let rec in fun if then else match with type of true false and
-(also operators: mod, &&, ||, not is a normal function from the prelude)
+(also operators: mod, &&, ||; not is a normal function from the prelude;
+`ref` is a built-in value, not a keyword; `print_int` and `print_bool` are
+built-ins.) Anything else, such as `when`, `as`, `function`, `begin`, `end`,
+is an ordinary identifier or a syntax error, not a keyword.
 
-# GRAMMAR (informal EBNF)
-program  ::= decl*
+NOT IMPLEMENTED (do not generate code that uses these; each is a lex or
+syntax error): string and char literals, floats, guards (`when`),
+or-patterns, as-patterns, type annotations (`(e : t)`, `fun (x : t)`), patterns
+in `let`/`fun` parameters, `function`, `if` without `else`, list sugar
+(`[1; 2]`, `::`), type aliases (`type t = int`), record patterns, mutable
+record fields, decision trees. Prototypes of strings, guards, or/as-patterns and
+annotations exist only in git stashes.
+
+# GRAMMAR (informal EBNF, matches src/parser.mly)
+program  ::= [decl] (sep decl)* [";;"]       (empty program is allowed)
+sep      ::= ";;" | nothing
+             (`;;` may be left out only when the next decl starts with `let`
+             or `type`; otherwise the next line is read as more arguments)
 decl     ::= "let" ["rec"] binding ("and" binding)*
            | "type" typedef ("and" typedef)*
            | expr
 typedef  ::= tyvars? ident "=" type_body
+tyvars   ::= tyvar | "(" tyvar ("," tyvar)* ")"
 type_body ::= constr ("|" constr)*
             | "{" field_decl (";" field_decl)* ";"? "}"
-constr   ::= Ident ["of" type ("*" type)*]
+constr   ::= Ident ["of" carg ("*" carg)*]      (several args form one tuple)
+carg     ::= type_atom ["->" carg]
 field_decl ::= ident ":" type
-binding  ::= ident param* "=" expr
+binding  ::= ident ident* "=" expr              (parameters are plain names)
 expr     ::= "let" ["rec"] binding ("and" binding)* "in" expr
-           | "fun" param+ "->" expr
+           | "fun" ident+ "->" expr
            | "if" expr "then" expr "else" expr
            | "match" expr "with" ["|"] arm ("|" arm)*
-           | tuple
+           | assign [";" expr]
 arm      ::= pattern "->" expr
-tuple    ::= or_expr ("," or_expr)*
-or_expr  ::= and_expr ("||" and_expr)*
-and_expr ::= cmp_expr ("&&" cmp_expr)*
-cmp_expr ::= add_expr (("="|"<>"|"<"|"<="|">"|">=") add_expr)?
-add_expr ::= mul_expr (("+"|"-") mul_expr)*
-mul_expr ::= app_expr (("*"|"/"|"mod") app_expr)*
-app_expr ::= projection projection*
+assign   ::= tuple [":=" assign]
+tuple    ::= op ("," op)*
+op       ::= op ("||" | "&&" | "=" | "<>" | "<" | "<=" | ">" | ">="
+                 | "+" | "-" | "*" | "/" | "mod") op | "-" op | app
+           (precedence below)
+app      ::= projection projection*
 projection ::= "!" projection | atom ("." ident)*
 atom     ::= int | bool | ident | Ident | "(" expr ")" | "(" ")"
            | "{" field_bind (";" field_bind)* ";"? "}"
            | "{" projection "with" field_bind (";" field_bind)* ";"? "}"
-field_bind ::= ident "=" assign_expr
-(* assign_expr is below `;`; sequence and := sit in expr above tuples. *)
+field_bind ::= ident "=" assign
 pattern  ::= "_" | ident | int | bool | Ident [pattern]
-           | "(" pattern ("," pattern)* ")"
-type     ::= tuple_type ["->" type]
-tuple_type ::= type_atom ("*" type_atom)*
+           | "(" pattern ")" | "(" pattern ("," pattern)+ ")"
+type     ::= type_atom ("*" type_atom)* | type "->" type
 type_atom::= "int" | "bool" | "unit" | tyvar | type_atom ident | "(" type ")"
 
-Precedence, highest to lowest: field access and `!`; application; * / mod; + -;
-comparisons; &&; ||; comma; `:=`; if/fun/let/match; sequence `;`. Application
-and arithmetic are left associative. Field access is left associative (`p.x.y`).
-`:=` and `;` are right associative. "->" in types is right associative. Support
-unary minus (-1, -x). A nested match arm binds to the NEAREST enclosing match;
-parentheses override. Comments (* ... *) can be nested. Identifiers:
-lowercase-start = values, Uppercase-start = constructors, 'a = type variables.
+Precedence, highest to lowest: field access and `!`; application; unary minus;
+* / mod; + -; comparisons; &&; ||; comma; `:=`; `;`. Comparisons do not
+associate (`1 < 2 < 3` is a syntax error). The left side of `;` is an `assign`,
+so `if`/`fun`/`let`/`match` must be parenthesized there, and their last
+sub-expression extends as far right as possible: `if c then a else b; d`
+means `if c then a else (b; d)`. Application, arithmetic, `&&`, `||` and field
+access are left associative (`p.x.y`). `:=`, `;` and "->" in types are right
+associative. `-1` and `-x` are unary minus (there are no negative literals).
+A nested match arm binds to the NEAREST enclosing match; parentheses override.
+A constructor applied to one argument is `Cons (1, Nil)`; extra arguments are
+ordinary applications.
+Lexical: comments (* ... *) can be nested. Identifiers are [a-z][A-Za-z0-9_]*
+(values, fields; an identifier cannot start with `_`); constructors are
+[A-Z][A-Za-z0-9_]*; type variables are 'a ('' then a lowercase name); `_` alone
+is the wildcard; integers are decimal digits and must fit in 63 bits.
 Field names are globally unique (like constructors). `;;` is its own token,
 distinct from `;`. Record patterns and mutable fields are not supported.
 Built-in type `ref` (arity 1) cannot be redefined. Value restriction: non-value
 `let` bindings are not generalized (print leftover vars as `'_a`).
+A type with several parameters can be declared (`type ('a, 'b) pair = ...`)
+but cannot be applied inside a type expression: `(int, bool) pair` is a
+syntax error.
 
 # TYPE SYSTEM
-Built-in types: int, bool, unit, a -> b, a * b. User types are parametric and
-recursive: type 'a tree = Leaf | Node of 'a tree * 'a * 'a tree.
-- Hindley-Milner, principal types, no annotations needed.
+Built-in types: int, bool, unit, a -> b, a * b, a ref. User types are
+parametric, recursive and may be mutually recursive (`type ... and ...`):
+type 'a tree = Leaf | Node of 'a tree * 'a * 'a tree. Records are
+user types with globally unique field names.
+- Hindley-Milner, principal types, no annotations needed (none are accepted).
 - Unification binds type variables destructively (mutable cells) with the occurs check.
 - Level-based generalization at let. Each use of a polymorphic variable
   instantiates its scheme with fresh type variables.
 - let rec: give the name a fresh monomorphic type, check the body, then generalize.
 - Constructor application is checked against its declared signature with fresh instantiation.
 - Match: all arms share the scrutinee type and the result type.
+- `<`, `<=`, `>`, `>=` take ints. `=` and `<>` accept any two values of one
+  type; comparing functions type-checks and fails at run time (known gap).
 - Reject: unbound variable, unbound constructor, unbound type name,
-  wrong type-constructor arity, duplicate constructor names,
-  a variable bound twice in one pattern.
+  unbound field, wrong type-constructor arity, duplicate constructor names,
+  duplicate type names in a group, duplicate or missing record fields, a
+  field from another record type, a variable bound twice in one pattern.
+- A sequence element that is not unit gives a warning, not an error.
 - Print type variables canonically: 'a, 'b, 'c, ...
 
 # PATTERN CHECKING
@@ -117,17 +163,26 @@ Match_failure with a source location.
 # EVALUATION
 Call-by-value, left-to-right. Closures capture environment. Recursive closures
 for let rec. Tail calls MUST run in constant stack (a 10,000,000-iteration
-tail-recursive loop must work). Division by zero = located runtime error.
-Impossible states (applying a non-function, wrong constructor arity) =
-Internal_error saying it is a type-checker bug. Integers are OCaml native
-63-bit ints (document this).
+tail-recursive loop must work) on both backends. Division by zero = located
+runtime error. Impossible states (applying a non-function, wrong constructor
+arity) = Internal_error saying it is a type-checker bug. Integers are OCaml
+native 63-bit ints (document this).
+Two backends, selected by `--backend=interpreter|vm`: they must agree on
+stdout, exit status and error location, with and without `--opt`. The VM stops
+at 1,000,000 non-tail frames with a located "Stack overflow"; the interpreter
+has no depth limit (known gap).
 
 # DIAGNOSTICS
 Rendered errors show file name, line and column range, the source line, and a
 caret underline. Type mismatch states expected AND actual type. Unbound names
 suggest the nearest known name when edit distance is small ("Did you mean map?").
-Errors/warnings go to stderr, results to stdout. Exit code is non-zero if any
-error occurred. Example:
+Errors/warnings go to stderr, results to stdout. Exit code is 1 if any error
+occurred and 2 for a bad command line. Syntax errors use a message per parser
+state (src/parser.messages, checked by `dune test`); the CLI recovers and
+reports up to 20 errors in one run. `--color=auto|always|never` controls ANSI
+color; `NO_COLOR` is honored. CLI: run, check, repl, lsp; flags --strict,
+--dump-ast, --dump-types, --dump-core, --dump-bytecode, --opt, --backend,
+--color. Example:
   Error: Type mismatch at test.mml, line 4, characters 6-7
     4 |   map 5 Nil
               ^
@@ -147,3 +202,20 @@ Never crash on any input (fuzzed). Nesting depth up to 10,000 must not
 overflow the stack in parser/type checker (or give a clean error).
 Type-check 1,000 lines in under 100 ms. fib 30 in the interpreter under 5 s.
 Test coverage at least 85% (bisect_ppx). CI runs build and tests on every commit.
+(Last measured: 87.61%, with a patched bisect_ppx; CI does not enforce it.)
+
+# STRETCH PHASE RULES
+The baseline is frozen at git tag baseline-v1.0. The stretch release is tag
+stretch-v1.0.
+1. One stretch feature per git branch (stretch/<name>). Never mix features.
+2. All existing tests must keep passing. The 5 acceptance examples must
+   always pass.
+3. A feature is not done until it has tests, updated docs, and (if syntax
+   changed) an updated GRAMMAR section in this rules file.
+4. Programs that do not use the new feature must behave exactly as before:
+   same output, same error messages.
+5. New syntax must not add Menhir conflicts. Fix them, never silence them.
+6. Every new feature needs: a type-checker test, an evaluator test, and at
+   least one error-case test.
+7. If a design has several reasonable options, list them in 3-4 lines, pick
+   the simplest, and say why.
