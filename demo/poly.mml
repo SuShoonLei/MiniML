@@ -1,0 +1,2 @@
+let id = fun x -> x
+let pair = (id 1, id true)

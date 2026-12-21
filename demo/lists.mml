@@ -1,0 +1,4 @@
+let rec double xs = match xs with
+  | Nil -> Nil
+  | Cons (x, r) -> Cons (x * 2, double r)
+let nums = double (Cons (1, Cons (2, Cons (3, Nil))))
